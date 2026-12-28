@@ -467,8 +467,8 @@ fun TodayScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RpgHudFrame(accentColor = ApexColors.Violet, modifier = Modifier.weight(1f).clickable { onNavigateToTool("abstinence") }) {
                         Text("PRIVATE VAULT", style = MaterialTheme.typography.labelMedium, color = ApexColors.Violet)
-                        Text("${abstinence?.consecutiveDays ?: 0} Clean Days", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = ApexColors.TextPrimary)
-                        Text("On-device only", fontSize = 11.sp, color = ApexColors.TextMuted)
+                        Text("🔥 ${camp.overallStreak}d Unified", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = ApexColors.TextPrimary)
+                        Text("On-device · Strict rule", fontSize = 11.sp, color = ApexColors.TextMuted)
                     }
                     RpgHudFrame(accentColor = ApexColors.Gold, modifier = Modifier.weight(1f).clickable { onNavigateToTool("checkin") }) {
                         Text("EVENING REVIEW", style = MaterialTheme.typography.labelMedium, color = ApexColors.Gold)

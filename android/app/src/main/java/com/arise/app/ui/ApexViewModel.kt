@@ -504,7 +504,9 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Lapse handling: restarts ONLY the abstinence streak; preserves ALL fitness, XP, and level progress.
+     * Unified Streak Lapse Handling:
+     * Resets the SINGLE unified main flame streak to 0 (and marks today broken on the 7-day strip & widget).
+     * Preserves Lifetime Level, Total XP, workouts, meals, and achievements. 100% private on-device.
      */
     fun logLapse(trigger: String, whatLedToIt: String, recoveryAction: String, energy: Int, focus: Int, sleep: Int, motivation: Int, readiness: Int) {
         viewModelScope.launch {
@@ -530,7 +532,22 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                     dailyCommitmentSigned = false
                 )
             )
-            _statusToast.value = "Logged privately. Only abstinence streak reset — execute: $recoveryAction"
+            // Break the SINGLE unified main flame streak (Streak Shields do not override a logged lapse)
+            val camp = db.habitCampaignDao().getCampaign()
+            if (camp != null) {
+                db.habitCampaignDao().upsertCampaign(
+                    camp.copy(
+                        overallStreak = 0,
+                        streakLitTodayDateIso = "",
+                        lastActiveDateIso = ""
+                    )
+                )
+            }
+            db.habitCampaignDao().upsertStreakDay(
+                StreakDayEntity(dateIso = todayIso, status = "MISSED", actionsCompleted = 0, multiplierApplied = 1.0f)
+            )
+            StreakWidgetProvider.refreshAll(getApplication())
+            _statusToast.value = "Logged privately. Unified streak reset to 0 — execute: $recoveryAction"
         }
     }
 

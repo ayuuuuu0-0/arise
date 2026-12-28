@@ -942,6 +942,7 @@ private fun FocusLockToolScreen() {
 @Composable
 private fun AbstinenceVaultScreen(vm: ApexViewModel) {
     val state by vm.abstinenceState.collectAsState()
+    val campaign by vm.campaign.collectAsState()
     val urges by vm.urgeLogs.collectAsState()
     val lapses by vm.lapseLogs.collectAsState()
 
@@ -949,16 +950,18 @@ private fun AbstinenceVaultScreen(vm: ApexViewModel) {
     var showLapseDialog by remember { mutableStateOf(false) }
 
     val st = state ?: AbstinenceStateEntity(streakStartDateIso = LocalDate.now().toString())
+    val unifiedStreak = campaign?.overallStreak ?: 0
+    val bestUnified = campaign?.bestOverallStreak ?: st.longestStreakDays
     val topTrigger = (urges.map { it.triggerTag } + lapses.map { it.triggerTag })
         .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: "None logged yet"
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
             RpgHudFrame(accentColor = ApexColors.Violet) {
-                SystemTagPill("COMPLETE ABSTINENCE · 100% PRIVATE", ApexColors.Violet)
-                Text("${st.consecutiveDays} Consecutive Clean Days", style = MaterialTheme.typography.headlineLarge, color = ApexColors.TextPrimary)
-                Text("Longest streak: ${st.longestStreakDays}d · Total clean days: ${st.totalCleanDays}d", fontSize = 12.sp, color = ApexColors.TextSecondary)
-                Text("Top recorded trigger: $topTrigger", fontSize = 12.sp, color = ApexColors.Amber)
+                SystemTagPill("UNIFIED STREAK VAULT · 100% PRIVATE", ApexColors.Violet)
+                Text("🔥 $unifiedStreak-Day Unified Streak", style = MaterialTheme.typography.headlineLarge, color = ApexColors.TextPrimary)
+                Text("Best streak: ${bestUnified}d · Total clean check-ins: ${st.totalCleanDays}d", fontSize = 12.sp, color = ApexColors.TextSecondary)
+                Text("Strict rule: Recording a lapse resets your main flame streak to 0. Top trigger: $topTrigger", fontSize = 12.sp, color = ApexColors.Amber)
                 Button(
                     onClick = { vm.confirmCleanDay() },
                     modifier = Modifier.fillMaxWidth(),
@@ -1038,7 +1041,7 @@ private fun AbstinenceVaultScreen(vm: ApexViewModel) {
             title = { Text("Honest Lapse Review", color = ApexColors.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Only your abstinence streak resets. All workouts, XP, and levels stay intact.", fontSize = 11.sp, color = ApexColors.TextSecondary)
+                    Text("This resets your single unified streak to 0 (including Today's flame & widget). Lifetime Level, XP, and workout history stay intact.", fontSize = 11.sp, color = ApexColors.TextSecondary)
                     OutlinedTextField(value = trigger, onValueChange = { trigger = it }, label = { Text("Trigger") })
                     OutlinedTextField(value = whatLed, onValueChange = { whatLed = it }, label = { Text("What led to it?") })
                     OutlinedTextField(value = recovery, onValueChange = { recovery = it }, label = { Text("Immediate recovery action") })
