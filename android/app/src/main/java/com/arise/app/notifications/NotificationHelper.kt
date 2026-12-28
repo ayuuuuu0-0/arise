@@ -238,12 +238,12 @@ class ApexNotificationReceiver : BroadcastReceiver() {
 
         when (slot) {
             "morning_launch" -> {
-                val isStrength = dow in setOf(1, 3, 5)
+                val isStrength = dow in setOf(1, 3, 4) // Mon Pull, Wed Push, Thu Legs
                 val dayNum = camp?.currentDay ?: 1
                 val body = if (isStrength) {
                     "Strength Day (Anti-Rush Split) + Calorie-Deficit PG Diet ready. Start with 500 ml water to light Day $dayNum."
                 } else {
-                    "Non-Gym Day: Optional Gradual Run/Walk (or 30m brisk walk). Check today's PG swaps & hydrate early."
+                    "Non-Gym Day: Optional Gradual Run/Walk on Tue/Sat (or easy 8k recovery walk). Check today's PG swaps & hydrate early."
                 }
                 NotificationHelper.showSafeReminder(
                     context, 401,

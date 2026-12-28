@@ -76,8 +76,8 @@ fun TodayScreen(
     val mealsTotal = nutritionPlan?.exactChecklist?.size ?: 5
 
     val activeMode = if (prof.gymConfirmed) "gym" else "home"
-    val isStrengthDay = dow in setOf(1, 3, 5)
-    val isNonGymRunDay = dow in setOf(2, 4, 6)
+    val isStrengthDay = dow in setOf(1, 3, 4) // Mon Pull, Wed Push, Thu Legs
+    val isNonGymRunDay = dow in setOf(2, 6)   // Tue & Sat optional Gradual Run/Walk (fresh legs!)
     val todayTemplate = templates.find { it.mode == activeMode && it.dayOfWeek == dow }
         ?: templates.firstOrNull { it.mode == activeMode }
     val waterTargetMl = (prof.dailyWaterLiters * 1000f).toInt().coerceAtLeast(1500)
@@ -359,13 +359,13 @@ fun TodayScreen(
                 } else {
                     IllustratedBannerCard(
                         imageRes = R.drawable.banner_running,
-                        tag = if (isNonGymRunDay) "NON-GYM DAY · OPTIONAL RUN/WALK" else "SUNDAY · ACTIVE RECOVERY",
+                        tag = if (isNonGymRunDay) "NON-GYM DAY · OPTIONAL RUN/WALK" else "ACTIVE RECOVERY DAY",
                         tagColor = ApexColors.Gold,
-                        title = if (isNonGymRunDay) "Gradual Run / Walk (Calf-Safe)" else "Rest & Light Walk Day",
+                        title = if (isNonGymRunDay) "Gradual Run / Walk (Calf-Safe)" else "Recovery & Easy Steps",
                         subtitle = if (isNonGymRunDay) {
                             "Optional running — if calves feel >3/10, swap to a 30m brisk walk (counts 100%). Sync Samsung Health or log manually."
                         } else {
-                            "Protect tendon recovery before Monday's Anti-Rush Legs & Back session."
+                            "Protect leg & tendon recovery (8k easy steps + hydration). Next strength session ready."
                         },
                         badgeRight = if (isNonGymRunDay) "20–30 MIN" else "RECOVERY",
                         onClick = { onNavigateToTool("running") }

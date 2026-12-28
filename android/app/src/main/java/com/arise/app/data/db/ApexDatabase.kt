@@ -214,7 +214,7 @@ object ApexSeeder {
             CoachMemoryEntity(
                 7,
                 "training",
-                "Anti-Rush Split: Monday = Legs + Back/Pull-Up Bar + Calves (zero benches needed on Monday chest rush). Wednesday = Chest + Shoulders + Core. Friday = Posterior + Pull-Ups + Athletic. Non-gym days (Tue/Thu/optional Sat) = Gradual Run/Walk (optional if calves >3/10; brisk walk counts!).",
+                "Anti-Rush Split: Mon = Back/Pull-Up Bar & Core (beats Monday chest rush). Wed = Chest, Shoulders & Core (benches open). Thu = Dedicated Legs, Glutes & Lower-Leg Armor. Non-gym Run/Walk on Tue & Sat (optional if calves >3/10; brisk walk counts!); Fri & Sun = Recovery.",
                 today
             )
         )
@@ -261,17 +261,17 @@ object ApexSeeder {
     )
 
     private fun defaultTemplates() = listOf(
-        // Anti-Rush 3-Day Lean Athletic Gym Split (Beats Monday "International Chest Day"!)
-        // Mon = Legs + Back + Calves (squat racks & lat stations open while everyone crowds benches)
-        // Wed = Chest + Shoulders + Core (benches wide open!)
-        // Fri = Athletic Posterior + Pull + Calves
+        // Anti-Rush 3-Day Lean Athletic Gym Split (Mon / Wed / Thu — Legs on Thursday!)
+        // Mon = Back, Pull-Ups & Core (lat stations & pull-up bars wide open while everyone queues for chest benches)
+        // Wed = Chest, Shoulders & Core (benches wide open mid-week!)
+        // Thu = Dedicated Legs, Glutes, Calves & Shins (48h before optional Sat Run/Walk)
         WorkoutTemplateEntity(
             "gym_fb_a",
-            "Mon Anti-Rush · Legs, Back & Calves (No Benches)",
+            "Mon Anti-Rush · Back, Pull-Ups & Core (No Benches)",
             1,
             "gym",
-            "goblet_squat,rdl_db,lat_pulldown,standing_calf_raise,tibialis_raise",
-            "Anti-Rush Mon: zero chest benches needed! 5m walk + ankle circles + 10 squats + 2×10s dead hangs",
+            "lat_pulldown,cable_row,pullup_negatives,scapular_pullup_hang,dead_bug_plank",
+            "Anti-Rush Mon: zero chest benches needed! 3m brisk walk + shoulder circles + 2×10s dead hangs",
             45
         ),
         WorkoutTemplateEntity(
@@ -285,39 +285,39 @@ object ApexSeeder {
         ),
         WorkoutTemplateEntity(
             "gym_fb_c",
-            "Fri Athletic · Split Legs, Pull & Lower-Leg Armor",
-            5,
+            "Thu Leg Day · Squat, Hinge & Lower-Leg Armor",
+            4,
             "gym",
-            "bulgarian_split_squat,lat_pulldown,cable_row,standing_calf_raise,dead_bug_plank",
-            "5m dynamic warmup + leg swings + 15s dead hang + calf pumps",
+            "goblet_squat,rdl_db,bulgarian_split_squat,standing_calf_raise,tibialis_raise",
+            "Dedicated Thu Legs: 5m brisk walk + ankle circles + hip openers + 10 bodyweight squats",
             45
         ),
-        // Home Room Pull-Up Bar Split (Mirrors Anti-Rush structure: Mon Lower+Pull -> Wed Push+Core -> Fri Full Athletic)
+        // Home Room Pull-Up Bar Split (Mirrors Mon Pull -> Wed Push -> Thu Legs!)
         WorkoutTemplateEntity(
             "home_fb_a",
-            "Mon Home · Legs, Pull-Up Negatives & Calves",
+            "Mon Home · Pull-Up Bar, Back & Core",
             1,
             "home",
-            "bulgarian_split_squat,glute_bridge,pullup_negatives,single_leg_calf_raise,tibialis_raise",
-            "3m brisk march + 2×10s dead hangs + ankle mobility + glute activation",
+            "pullup_negatives,scapular_pullup_hang,glute_bridge,dead_bug_plank,tibialis_raise",
+            "3m brisk march + shoulder dislocates + 2×10s dead hangs + core brace",
             35
         ),
         WorkoutTemplateEntity(
             "home_fb_b",
-            "Wed Home · Push, Shoulders, Scap Pulls & Core",
+            "Wed Home · Push, Shoulders & Core",
             3,
             "home",
-            "push_up,pike_push_up,scapular_pullup_hang,dead_bug_plank,single_leg_calf_raise",
-            "3m brisk march + shoulder circles + wrist warmup + plank brace",
+            "push_up,pike_push_up,scapular_pullup_hang,dead_bug_plank",
+            "3m brisk march + wrist warmup + shoulder circles + scapular push-ups",
             35
         ),
         WorkoutTemplateEntity(
             "home_fb_c",
-            "Fri Home · Pull-Up Mastery, Legs & Calves",
-            5,
+            "Thu Home Legs · Split Squat, Hinge & Calves",
+            4,
             "home",
-            "bulgarian_split_squat,pullup_negatives,push_up,scapular_pullup_hang,single_leg_calf_raise",
-            "3m dynamic mobility + 20s dead hang + calf stretches",
+            "bulgarian_split_squat,glute_bridge,goblet_squat,single_leg_calf_raise,tibialis_raise",
+            "3m brisk march + ankle mobility + leg swings + glute activation",
             35
         )
     )

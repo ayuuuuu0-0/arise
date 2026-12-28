@@ -213,9 +213,9 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
             item {
                 val labels = modeTemplates.mapIndexed { idx, t ->
                     when (t.dayOfWeek) {
-                        1 -> "Mon · Legs+Back"
-                        3 -> "Wed · Chest+Shld"
-                        5 -> "Fri · Pull+Legs"
+                        1 -> "Mon · Pull+Core"
+                        3 -> "Wed · Push+Shld"
+                        4 -> "Thu · Legs+Calves"
                         else -> "Day ${idx + 1}"
                     }
                 }
@@ -412,7 +412,7 @@ private fun RunningToolScreen(vm: ApexViewModel) {
         item {
             IllustratedBannerCard(
                 imageRes = R.drawable.banner_running,
-                tag = "NON-GYM CARDIO · TUE / THU / OPT SAT",
+                tag = "NON-GYM CARDIO · TUE & SAT",
                 tagColor = ApexColors.Gold,
                 title = "Rebuild 5K Pain-Free",
                 subtitle = rec,
@@ -432,10 +432,13 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                     color = ApexColors.TextPrimary
                 )
                 Text(
-                    "• Mon / Wed / Fri: Anti-Rush Strength (Gym or Room Pull-Up Bar).\n" +
-                        "• Tue & Thu (Non-Gym): 20–30m Gradual Run/Walk. If calves feel >3/10 soreness or work drains you, auto-downgrade to a 30m Brisk Walk (counts 100% for streak & XP!).\n" +
-                        "• Sat: Optional outdoor Run/Walk (great for keeping weekends structured).\n" +
-                        "• Sun: Full recovery.",
+                    "• Mon: Anti-Rush Back, Pull-Up Bar & Core (zero chest bench wait!).\n" +
+                        "• Tue (Fresh Legs): Optional 20–30m Gradual Run/Walk (swap to 30m brisk walk if calves >3/10 — counts 100%).\n" +
+                        "• Wed: Open-Bench Chest, Shoulders & Core.\n" +
+                        "• Thu: Dedicated Leg Day (Squat, Hinge, Calves & Shins).\n" +
+                        "• Fri: Recovery & 8k steps (lets legs recover after Thu).\n" +
+                        "• Sat: Optional outdoor Run/Walk (48h post-legs · keeps weekends structured).\n" +
+                        "• Sun: Full Rest.",
                     fontSize = 12.sp,
                     color = ApexColors.TextSecondary,
                     lineHeight = 18.sp
