@@ -1,0 +1,22 @@
+# Android / Gradle build outputs
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Secrets & local runtime DBs (never commit private keys or user databases)
+.env
+backend/.env
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+google-services.json
+firebase-service-account.json
+*.keystore
+*.jks
+node_modules/

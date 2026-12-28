@@ -1,0 +1,13 @@
+{
+  "name": "arise-coaching-bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Arise Personal Coaching Bridge, Remote MCP Server, and Asia/Kolkata Scheduled Coach (Railway Free ready)",
+  "scripts": {
+    "start": "node server.mjs",
+    "test:e2e": "node test_e2e.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

@@ -1,0 +1,70 @@
+package com.arise.app.domain
+
+import com.arise.app.data.db.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDate
+
+class DomainEnginesTest {
+    @Test
+    fun rpgLevelNeverDecreasesAndDay67StartsSeason2() {
+        val lvl1 = RpgEngine.computeLevel(0)
+        val lvl2 = RpgEngine.computeLevel(250)
+        assertEquals(1, lvl1.level)
+        assertTrue(lvl2.level >= 2)
+
+        val start = LocalDate.of(2026, 12, 28)
+        val day66 = RpgEngine.calculateCampaignDay(start.toString(), start.plusDays(65))
+        val day67 = RpgEngine.calculateCampaignDay(start.toString(), start.plusDays(66))
+        assertEquals(1 to 66, day66)
+        assertEquals(2 to 1, day67)
+    }
+
+    @Test
+    fun tuesdayAndSaturdayEnforceVegetarianRecommendations() {
+        val profile = UserProfileEntity(vegDaysCsv = "2,6", officeDaysCsv = "1,3,5", hasWheyProtein = false)
+        val tuesdayPg = PgMenuDayEntity(2, "Tuesday", "Aloo Puri", 520, 9, 68, 22, "Dal & Tori", 430, 13, 66, 11, true)
+        val foods = listOf(
+            FoodItemEntity("eggs", "Boiled Eggs", "3 eggs", 215, 18, 2, 15, false, 24, "protein_addon"),
+            FoodItemEntity("chicken", "Chicken Breast", "150g", 245, 42, 0, 6, false, 75, "protein_addon"),
+            FoodItemEntity("soya", "Soya Chunks", "40g", 138, 21, 13, 1, true, 12, "protein_addon"),
+            FoodItemEntity("paneer", "Paneer", "100g", 265, 18, 4, 20, true, 45, "protein_addon")
+        )
+        val plan = NutritionEngine.buildDailyPlan(profile, tuesdayPg, foods, emptyList(), dayOfWeek = 2)
+        assertTrue(plan.isVegDay)
+        assertEquals(5, plan.exactChecklist.size)
+        assertTrue(plan.exactChecklist.none { it.exactItems.contains("Egg", ignoreCase = true) || it.exactItems.contains("Chicken", ignoreCase = true) })
+        assertTrue(plan.smartRecommendations.all { it.isVegetarian })
+    }
+
+    @Test
+    fun avatarEvolvesAcrossFourStagesAsUserLevelsUp() {
+        assertEquals(1, RpgEngine.avatarStageForLevel(1).first)
+        assertEquals(2, RpgEngine.avatarStageForLevel(3).first)
+        assertEquals(3, RpgEngine.avatarStageForLevel(6).first)
+        assertEquals(4, RpgEngine.avatarStageForLevel(9).first)
+    }
+
+    @Test
+    fun progressiveOverloadProtectsSoreCalvesAndRewardsCleanProgression() {
+        val calfEx = ExerciseEntity("calf", "Standing Calf Raise", "Calves", "gym", 3, 12, 15, 60, "", null, isCalfOrLowerLeg = true)
+        val priorSets = listOf(
+            WorkoutSetEntity(1, 1, "calf", "Standing Calf Raise", 1, 20f, 15, 7.5f, "2026-12-27"),
+            WorkoutSetEntity(2, 1, "calf", "Standing Calf Raise", 2, 20f, 15, 8.0f, "2026-12-27")
+        )
+        val progressTarget = WorkoutEngine.suggestNextTarget(calfEx, priorSets, recentCalfSoreness = 2)
+        assertFalse(progressTarget.deloadSuggested)
+        assertTrue(progressTarget.suggestedWeightKg > 20f)
+
+        val soreTarget = WorkoutEngine.suggestNextTarget(calfEx, priorSets, recentCalfSoreness = 7)
+        assertTrue(soreTarget.deloadSuggested)
+        assertTrue(soreTarget.suggestedWeightKg < 20f)
+    }
+
+    @Test
+    fun runningSafetyWarningTriggersOnHighCalfDiscomfort() {
+        val runs = listOf(RunSessionEntity(1, "2026-12-27", "run_walk", 2.5f, 22, 8.8f, 7, calfDiscomfort = 8, "", 80))
+        val advice = WorkoutEngine.recommendRunSession(runs)
+        assertTrue(advice.contains("Safety Pause"))
+    }
+}

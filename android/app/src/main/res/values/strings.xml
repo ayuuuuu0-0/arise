@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Arise</string>
+    <string name="water_widget_desc">Log +250 ml / +500 ml water directly from your home screen</string>
+    <string name="streak_widget_desc">Duolingo-style live Streak Flame, XP multiplier &amp; evolving avatar</string>
+</resources>
