@@ -147,6 +147,9 @@ interface HabitCampaignDao {
     @Query("SELECT * FROM habits WHERE isActive = 1 ORDER BY isMinimumViable DESC, category")
     fun observeActiveHabits(): Flow<List<HabitEntity>>
 
+    @Query("SELECT * FROM habits WHERE isActive = 1 ORDER BY isMinimumViable DESC, category")
+    suspend fun getActiveHabitsList(): List<HabitEntity>
+
     @Query("SELECT * FROM habits ORDER BY isActive DESC, category")
     fun observeAllHabits(): Flow<List<HabitEntity>>
 
@@ -158,6 +161,9 @@ interface HabitCampaignDao {
 
     @Query("SELECT * FROM habit_logs WHERE dateIso = :dateIso")
     fun observeHabitLogsForDate(dateIso: String): Flow<List<HabitLogEntity>>
+
+    @Query("SELECT * FROM habit_logs WHERE dateIso = :dateIso")
+    suspend fun getHabitLogsForDateList(dateIso: String): List<HabitLogEntity>
 
     @Query("SELECT * FROM habit_logs WHERE habitId = :habitId AND dateIso = :dateIso LIMIT 1")
     suspend fun getHabitLog(habitId: String, dateIso: String): HabitLogEntity?

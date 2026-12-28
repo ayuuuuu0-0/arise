@@ -41,6 +41,10 @@ import com.arise.app.health.HealthConnectManager
 import com.arise.app.ui.ApexViewModel
 import com.arise.app.ui.components.*
 import com.arise.app.ui.theme.ApexColors
+import com.arise.app.widget.CharacterSmallWidgetProvider
+import com.arise.app.widget.JourneyWidgetProvider
+import com.arise.app.widget.QuestsWidgetProvider
+import com.arise.app.widget.StreakWidgetProvider
 import com.arise.app.widget.WaterTrackerWidgetProvider
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,6 +69,7 @@ fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
                         "running" -> "Non-Gym Running & Health Connect"
                         "nutrition" -> "Calorie-Deficit PG Nutrition"
                         "water" -> "Water Tracker & Home Widget"
+                        "widgets" -> "Home-Screen Widgets Gallery"
                         "focus" -> "Focus Lock (Sealed-Inspired)"
                         "abstinence" -> "Private Discipline Vault"
                         else -> "Daily Check-In & Reflection"
@@ -80,6 +85,7 @@ fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
             "running" -> RunningToolScreen(vm)
             "nutrition" -> NutritionToolScreen(vm)
             "water" -> WaterToolScreen(vm)
+            "widgets" -> WidgetsGalleryScreen()
             "focus" -> FocusLockToolScreen()
             "abstinence" -> AbstinenceVaultScreen(vm)
             "checkin" -> CheckInToolScreen(vm)
@@ -124,14 +130,16 @@ fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
                         )
                     }
                     item {
-                        RpgHudFrame(accentColor = ApexColors.Gold, modifier = Modifier.clickable { activeTool = "water" }) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("HYDRATION · HOME WIDGET", style = MaterialTheme.typography.labelMedium, color = ApexColors.Gold)
-                                    Text("Water Tracker & Android Widget", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = ApexColors.TextPrimary)
-                                    Text("Tap +250ml/+500ml right from your phone's home screen", fontSize = 11.sp, color = ApexColors.TextSecondary)
-                                }
-                                Text("OPEN →", fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ApexColors.Amber)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            RpgHudFrame(accentColor = ApexColors.Gold, modifier = Modifier.weight(1f).clickable { activeTool = "water" }) {
+                                Text("HYDRATION", style = MaterialTheme.typography.labelMedium, color = ApexColors.Gold)
+                                Text("Water Tracker", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = ApexColors.TextPrimary)
+                                Text("Log & +250ml widget", fontSize = 11.sp, color = ApexColors.TextMuted)
+                            }
+                            RpgHudFrame(accentColor = ApexColors.Amber, modifier = Modifier.weight(1f).clickable { activeTool = "widgets" }) {
+                                Text("5 WIDGETS", style = MaterialTheme.typography.labelMedium, color = ApexColors.Amber)
+                                Text("Widget Gallery", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = ApexColors.TextPrimary)
+                                Text("Pin Life Reset-style", fontSize = 11.sp, color = ApexColors.TextMuted)
                             }
                         }
                     }
@@ -678,6 +686,113 @@ private fun WaterToolScreen(vm: ApexViewModel) {
                             Icon(Icons.Default.Delete, "Delete", tint = ApexColors.Coral)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetsGalleryScreen() {
+    val context = LocalContext.current
+
+    fun pinWidget(cls: Class<*>, label: String) {
+        val awm = AppWidgetManager.getInstance(context)
+        val provider = ComponentName(context, cls)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && awm.isRequestPinAppWidgetSupported) {
+            awm.requestPinAppWidget(provider, null, null)
+            Toast.makeText(context, "Confirm 'Add' to pin $label to your home screen!", Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(context, "Long-press home screen → Widgets → $label", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    data class WidgetCardSpec(
+        val tag: String,
+        val title: String,
+        val size: String,
+        val desc: String,
+        val accent: androidx.compose.ui.graphics.Color,
+        val cls: Class<*>
+    )
+
+    val specs = listOf(
+        WidgetCardSpec(
+            "COMPACT PORTRAIT",
+            "Arise · Character (2×2)",
+            "2×2",
+            "Full-bleed evolving anime portrait with LVL orange badge, campaign day pill, live streak & bottom XP bar.",
+            ApexColors.Amber,
+            CharacterSmallWidgetProvider::class.java
+        ),
+        WidgetCardSpec(
+            "CHARACTER + FLAME",
+            "Arise · Character & Streak (4×2)",
+            "4×2",
+            "Framed anime avatar, LVL badge, giant Unified Streak flame, XP progress bar, multiplier & Streak Shields (turns urgent red after 6 PM if unlit).",
+            ApexColors.Amber,
+            StreakWidgetProvider::class.java
+        ),
+        WidgetCardSpec(
+            "66-DAY CAMPAIGN",
+            "Arise · 66-Day Journey (4×2)",
+            "4×2",
+            "Dark-anime backdrop with giant DAY X / 66 headline, stage progress bar, and 3 crisp stat tiles (Streak, Level, Quests).",
+            ApexColors.Gold,
+            JourneyWidgetProvider::class.java
+        ),
+        WidgetCardSpec(
+            "INTERACTIVE CHECKLIST",
+            "Arise · Daily Quests (4×3)",
+            "4×3",
+            "Check off your top 4 daily quests directly from your home screen — instantly awards XP, lights your flame & updates all widgets.",
+            ApexColors.Emerald,
+            QuestsWidgetProvider::class.java
+        ),
+        WidgetCardSpec(
+            "INTERACTIVE HYDRATION",
+            "Arise · Water Tracker (4×2)",
+            "4×2",
+            "Matte obsidian hydration card with +250 ml, +500 ml, and Undo buttons directly on your launcher.",
+            ApexColors.Gold,
+            WaterTrackerWidgetProvider::class.java
+        )
+    )
+
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 28.dp)
+    ) {
+        item {
+            RpgHudFrame(accentColor = ApexColors.Amber) {
+                SystemTagPill("5 LIFE RESET-STYLED HOME WIDGETS", ApexColors.Amber)
+                Text("Pin Arise to Your Home Screen", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = ApexColors.TextPrimary)
+                Text(
+                    "All 5 widgets share your live SQLite database and stay 100% private (zero sensitive details ever shown). Tap any card to pin directly — or long-press your home screen → Widgets → Arise.",
+                    fontSize = 12.sp,
+                    color = ApexColors.TextSecondary,
+                    lineHeight = 17.sp
+                )
+            }
+        }
+        items(specs) { spec ->
+            RpgHudFrame(accentColor = spec.accent) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    SystemTagPill(spec.tag, spec.accent)
+                    Surface(color = ApexColors.CardDark, shape = RoundedCornerShape(6.dp), border = BorderStroke(1.dp, ApexColors.CardBorder)) {
+                        Text(spec.size, Modifier.padding(horizontal = 7.dp, vertical = 2.dp), fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ApexColors.Bone)
+                    }
+                }
+                Text(spec.title, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = ApexColors.TextPrimary)
+                Text(spec.desc, fontSize = 12.sp, color = ApexColors.TextSecondary, lineHeight = 17.sp)
+                Button(
+                    onClick = { pinWidget(spec.cls, spec.title) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = spec.accent)
+                ) {
+                    Text("＋ Pin ${spec.size} Widget to Home Screen", color = ApexColors.Obsidian, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                 }
             }
         }

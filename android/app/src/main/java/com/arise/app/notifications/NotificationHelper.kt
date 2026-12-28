@@ -13,6 +13,7 @@ import com.arise.app.MainActivity
 import com.arise.app.data.db.ApexDatabase
 import com.arise.app.data.db.WaterLogEntity
 import com.arise.app.domain.RpgEngine
+import com.arise.app.widget.AriseWidgetSync
 import com.arise.app.widget.StreakWidgetProvider
 import com.arise.app.widget.WaterTrackerWidgetProvider
 import kotlinx.coroutines.CoroutineScope
@@ -212,7 +213,7 @@ class ApexNotificationReceiver : BroadcastReceiver() {
                     handleSmartAlarm(context, slot)
                     // Reschedule all slots for tomorrow so exact alarms never stop
                     NotificationHelper.scheduleDailyRoutineWorkers(context)
-                    StreakWidgetProvider.refreshAll(context)
+                    AriseWidgetSync.refreshAll(context)
                 } finally {
                     pending.finish()
                 }

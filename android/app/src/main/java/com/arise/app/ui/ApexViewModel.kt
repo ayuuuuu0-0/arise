@@ -8,6 +8,7 @@ import com.arise.app.data.remote.CoachBridgeClient
 import com.arise.app.domain.*
 import com.arise.app.health.HealthConnectManager
 import com.arise.app.notifications.NotificationHelper
+import com.arise.app.widget.AriseWidgetSync
 import com.arise.app.widget.StreakWidgetProvider
 import com.arise.app.widget.WaterTrackerWidgetProvider
 import kotlinx.coroutines.flow.*
@@ -87,7 +88,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
             refreshCampaignDay()
             ensureExistingTodayLitBackfill()
             NotificationHelper.scheduleDailyRoutineWorkers(application)
-            StreakWidgetProvider.refreshAll(application)
+            AriseWidgetSync.refreshAll(application)
         }
     }
 
@@ -152,6 +153,8 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
             )
             if (newCompleted) {
                 awardXp(habit.xpReward, habit.category, "Quest: ${habit.title}")
+            } else {
+                AriseWidgetSync.refreshAll(getApplication())
             }
         }
     }
@@ -546,7 +549,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
             db.habitCampaignDao().upsertStreakDay(
                 StreakDayEntity(dateIso = todayIso, status = "MISSED", actionsCompleted = 0, multiplierApplied = 1.0f)
             )
-            StreakWidgetProvider.refreshAll(getApplication())
+            AriseWidgetSync.refreshAll(getApplication())
             _statusToast.value = "Logged privately. Unified streak reset to 0 — execute: $recoveryAction"
         }
     }
@@ -741,7 +744,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
             )
         )
 
-        StreakWidgetProvider.refreshAll(getApplication())
+        AriseWidgetSync.refreshAll(getApplication())
 
         if (!alreadyLitToday) {
             _streakLitBanner.value = StreakLitBanner(

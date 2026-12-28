@@ -75,17 +75,57 @@
                 android:resource="@xml/water_widget_info" />
         </receiver>
 
-        <!-- Duolingo-Style Home-Screen Streak Flame Widget -->
+        <!-- Life Reset-Styled Character & Streak Flame Widget (4x2) -->
         <receiver
             android:name=".widget.StreakWidgetProvider"
             android:exported="true"
-            android:label="Arise Streak Flame">
+            android:label="Arise · Character &amp; Streak (4×2)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/streak_widget_info" />
+        </receiver>
+
+        <!-- Compact Character Portrait Widget (2x2) -->
+        <receiver
+            android:name=".widget.CharacterSmallWidgetProvider"
+            android:exported="true"
+            android:label="Arise · Character (2×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/character_small_widget_info" />
+        </receiver>
+
+        <!-- 66-Day Journey Campaign Progress Widget (4x2) -->
+        <receiver
+            android:name=".widget.JourneyWidgetProvider"
+            android:exported="true"
+            android:label="Arise · 66-Day Journey (4×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/journey_widget_info" />
+        </receiver>
+
+        <!-- Interactive Daily Quests Checklist Widget (4x3) -->
+        <receiver
+            android:name=".widget.QuestsWidgetProvider"
+            android:exported="true"
+            android:label="Arise · Daily Quests (4×3)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.arise.app.ACTION_WIDGET_TOGGLE_QUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quests_widget_info" />
         </receiver>
 
         <!-- Smart Exact Local Alarms + Boot Rescheduler + Actionable Water Notification Receiver -->

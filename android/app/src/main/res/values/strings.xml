@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">Arise</string>
     <string name="water_widget_desc">Log +250 ml / +500 ml water directly from your home screen</string>
-    <string name="streak_widget_desc">Duolingo-style live Streak Flame, XP multiplier &amp; evolving avatar</string>
+    <string name="streak_widget_desc">Character Portrait, Unified Streak Flame, XP bar &amp; shields (4×2)</string>
+    <string name="char_small_widget_desc">Compact evolving anime character, Level &amp; Streak Flame (2×2)</string>
+    <string name="journey_widget_desc">66-Day Reset campaign progress, stage &amp; live stats (4×2)</string>
+    <string name="quests_widget_desc">Interactive Daily Quests checklist right on your home screen (4×3)</string>
 </resources>
