@@ -86,7 +86,16 @@ class CharacterSmallWidgetProvider : AppWidgetProvider() {
             val xp = camp?.totalXp ?: 0
             val streak = camp?.overallStreak ?: 0
             val lit = camp?.streakLitTodayDateIso == today || db.habitCampaignDao().getStreakDay(today)?.status == "LIT"
-            val lvl = RpgEngine.computeLevel(xp, camp?.currentDay ?: 1, camp?.seasonNumber ?: 1)
+            val prof = db.userProfileDao().getProfile()
+            val daysInactive = RpgEngine.daysSinceLastActive(camp?.lastActiveDateIso)
+            val lvl = RpgEngine.computeLevel(
+                xp,
+                camp?.currentDay ?: 1,
+                camp?.seasonNumber ?: 1,
+                prof?.currentWeightKg ?: 76.7f,
+                daysInactive,
+                streak
+            )
             val xpPct = ((lvl.currentLevelXp.toFloat() / lvl.xpNeededForNext.coerceAtLeast(1)) * 100f).toInt().coerceIn(4, 100)
             val dayStr = if ((camp?.seasonNumber ?: 1) == 1) "D${camp?.currentDay ?: 1}/66" else "S${camp?.seasonNumber}·D${camp?.currentDay}"
             val openPi = AriseWidgetSync.openAppPendingIntent(context, 401)

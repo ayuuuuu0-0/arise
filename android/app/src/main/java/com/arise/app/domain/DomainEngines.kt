@@ -16,11 +16,14 @@ object RpgEngine {
         val xpNeededForNext: Int,
         val rankTitle: String,
         val rewardUnlocked: String,
-        val avatarStage: Int, // 1..4 (strictly gated by BOTH real Campaign Days AND Level!)
+        val avatarStage: Int, // 1..4 (strictly gated by BOTH real Campaign Days AND Level, and decays if inactive!)
         val avatarStageLabel: String,
         val nextEvolutionLevel: Int?,
         val nextEvolutionDay: Int?,
-        val nextEvolutionText: String
+        val nextEvolutionText: String,
+        val peakAvatarStage: Int = avatarStage,
+        val isRegressed: Boolean = false,
+        val regressionWarning: String? = null
     )
 
     private val rankTitles = listOf(
@@ -46,28 +49,76 @@ object RpgEngine {
     )
 
     /**
-     * Gradual, realistic body transformation gate calibrated to tight long-term XP:
-     * Requires BOTH real campaign days elapsed AND earned Level so neither avatar nor levels
-     * can ever be speedrun in a week!
-     * - Stage 1: Days 1–14 (Starting Frame)
-     * - Stage 2: Day 15+ AND Level 3+ (Rebuilding Frame)
-     * - Stage 3: Day 38+ AND Level 5+ (Lean Athletic)
-     * - Stage 4: Day 66+ AND Level 7+ (Apex Sovereign)
+     * Exact calendar days elapsed since the user last logged any activity.
+     */
+    fun daysSinceLastActive(lastActiveDateIso: String?, today: LocalDate = LocalDate.now()): Int {
+        if (lastActiveDateIso.isNullOrBlank()) return 0
+        val last = runCatching { LocalDate.parse(lastActiveDateIso) }.getOrNull() ?: return 0
+        return ChronoUnit.DAYS.between(last, today).toInt().coerceAtLeast(0)
+    }
+
+    /**
+     * Gradual, realistic body transformation + "Use It or Lose It" detraining regression:
+     * - Earned Peak Stage requires BOTH real Campaign Days AND Level:
+     *   Stage 1 (Days 1–14) | Stage 2 (Day 15+ & LVL 3+) | Stage 3 (Day 38+ & LVL 5+) | Stage 4 (Day 66+ & LVL 7+)
+     * - Detraining / Regain Decay (if you get fit then drop off):
+     *   * 0–4 inactive days: maintained (normal rest/travel)
+     *   * 5–9 inactive days: Detraining Warning (no stage drop yet)
+     *   * 10–19 inactive days: -1 Avatar Stage (softening)
+     *   * 20–29 inactive days: -2 Avatar Stages (noticeable regain)
+     *   * 30+ inactive days: back to Stage 1 (Starting Frame — you got fat again!)
+     * - Weight-rebound check: if at Stage 3/4 and logged weight rebounds >= 76.0 kg without an active 5d+ streak, -1 Stage.
+     * - Lifetime Level & Total XP NEVER decrease — only current physique form regresses until you train again!
      */
     fun avatarStageForProgress(
         level: Int,
         campaignDay: Int = 1,
         seasonNumber: Int = 1,
-        currentWeightKg: Float = 76.7f
+        currentWeightKg: Float = 76.7f,
+        daysInactive: Int = 0,
+        currentStreak: Int = 0
     ): AvatarStageInfo {
         val totalDays = ((seasonNumber - 1).coerceAtLeast(0) * 66) + campaignDay.coerceAtLeast(1)
         val wtStr = "%.1f kg".format(currentWeightKg)
-        return when {
-            totalDays >= 66 && level >= 7 -> AvatarStageInfo(4, "Stage 4 · Apex Sovereign", null, null, "MAX FORM")
-            totalDays >= 38 && level >= 5 -> AvatarStageInfo(3, "Stage 3 · Lean Athletic", 7, 66, "Day 66 & LVL 7")
-            totalDays >= 15 && level >= 3 -> AvatarStageInfo(2, "Stage 2 · Rebuilding Frame", 5, 38, "Day 38 & LVL 5")
-            else -> AvatarStageInfo(1, "Stage 1 · Starting Frame ($wtStr)", 3, 15, "Day 15 & LVL 3")
+        val peakStage = when {
+            totalDays >= 66 && level >= 7 -> 4
+            totalDays >= 38 && level >= 5 -> 3
+            totalDays >= 15 && level >= 3 -> 2
+            else -> 1
         }
+
+        val inactivityDrop = when {
+            peakStage <= 1 -> 0
+            daysInactive >= 30 -> 3
+            daysInactive >= 20 -> 2
+            daysInactive >= 10 -> 1
+            else -> 0
+        }
+        val weightReboundDrop = if (peakStage >= 3 && currentWeightKg >= 76.0f && currentStreak < 5) 1 else 0
+        val effectiveStage = (peakStage - maxOf(inactivityDrop, weightReboundDrop)).coerceIn(1, 4)
+        val isRegressed = effectiveStage < peakStage
+
+        val warning = when {
+            inactivityDrop >= 3 -> "REGRESSED TO STAGE 1 (${daysInactive}d inactive) · Log a workout to rebuild!"
+            inactivityDrop > 0 -> "PHYSIQUE REGRESSED (-$inactivityDrop stage · ${daysInactive}d inactive) · Train to restore Stage $peakStage"
+            weightReboundDrop > 0 -> "WEIGHT REBOUND ($wtStr) · Regressed to Stage $effectiveStage until 5d streak or cut"
+            peakStage > 1 && daysInactive in 5..9 -> "DETRAINING WARNING (${daysInactive}d inactive) · Log today before losing form!"
+            else -> null
+        }
+
+        val label = when (effectiveStage) {
+            4 -> "Stage 4 · Apex Sovereign"
+            3 -> if (isRegressed) "Stage 3 · Softened (was Stage $peakStage)" else "Stage 3 · Lean Athletic"
+            2 -> if (isRegressed) "Stage 2 · Detraining (was Stage $peakStage)" else "Stage 2 · Rebuilding Frame"
+            else -> if (isRegressed) "Stage 1 · Regained ($wtStr · was Stage $peakStage)" else "Stage 1 · Starting Frame ($wtStr)"
+        }
+        val (nextLvl, nextDay, nextText) = when (effectiveStage) {
+            4 -> Triple(null, null, "MAX FORM")
+            3 -> Triple(7, 66, if (isRegressed) "Train to restore Stage $peakStage" else "Day 66 & LVL 7")
+            2 -> Triple(5, 38, if (isRegressed) "Train to restore Stage $peakStage" else "Day 38 & LVL 5")
+            else -> Triple(3, 15, if (isRegressed) "Train to restore Stage $peakStage" else "Day 15 & LVL 3")
+        }
+        return AvatarStageInfo(effectiveStage, label, nextLvl, nextDay, nextText, peakStage, isRegressed, warning)
     }
 
     data class AvatarStageInfo(
@@ -75,14 +126,19 @@ object RpgEngine {
         val label: String,
         val nextLevel: Int?,
         val nextDay: Int?,
-        val nextText: String
+        val nextText: String,
+        val peakStage: Int = stage,
+        val isRegressed: Boolean = false,
+        val regressionWarning: String? = null
     )
 
     fun computeLevel(
         totalXp: Int,
         campaignDay: Int = 1,
         seasonNumber: Int = 1,
-        currentWeightKg: Float = 76.7f
+        currentWeightKg: Float = 76.7f,
+        daysInactive: Int = 0,
+        currentStreak: Int = 0
     ): LevelInfo {
         var lvl = 1
         var remaining = totalXp.coerceAtLeast(0)
@@ -94,8 +150,12 @@ object RpgEngine {
             } else {
                 val rank = rankTitles[((lvl - 1) / 2).coerceAtMost(rankTitles.lastIndex)]
                 val reward = levelRewards[(lvl - 1).coerceAtMost(levelRewards.lastIndex)]
-                val evo = avatarStageForProgress(lvl, campaignDay, seasonNumber, currentWeightKg)
-                return LevelInfo(lvl, remaining, needed, rank, reward, evo.stage, evo.label, evo.nextLevel, evo.nextDay, evo.nextText)
+                val evo = avatarStageForProgress(lvl, campaignDay, seasonNumber, currentWeightKg, daysInactive, currentStreak)
+                return LevelInfo(
+                    lvl, remaining, needed, rank, reward,
+                    evo.stage, evo.label, evo.nextLevel, evo.nextDay, evo.nextText,
+                    evo.peakStage, evo.isRegressed, evo.regressionWarning
+                )
             }
         }
     }

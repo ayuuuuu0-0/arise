@@ -45,12 +45,12 @@ class DomainEnginesTest {
         // Unlocks Stage 2 only once BOTH Day 15+ AND Level 3+ are reached
         assertEquals(1, RpgEngine.avatarStageForProgress(level = 2, campaignDay = 15).stage)
         assertEquals(2, RpgEngine.avatarStageForProgress(level = 3, campaignDay = 15).stage)
-        // Unlocks Stage 3 at Day 38+ & Level 5+
-        assertEquals(2, RpgEngine.avatarStageForProgress(level = 10, campaignDay = 30).stage)
-        assertEquals(3, RpgEngine.avatarStageForProgress(level = 5, campaignDay = 38).stage)
+        // Unlocks Stage 3 at Day 38+ & Level 5+ (with lean weight or active streak)
+        assertEquals(2, RpgEngine.avatarStageForProgress(level = 10, campaignDay = 30, currentWeightKg = 72f).stage)
+        assertEquals(3, RpgEngine.avatarStageForProgress(level = 5, campaignDay = 38, currentWeightKg = 72f).stage)
         // Unlocks Stage 4 at Day 66+ & Level 7+
-        assertEquals(3, RpgEngine.avatarStageForProgress(level = 15, campaignDay = 60).stage)
-        assertEquals(4, RpgEngine.avatarStageForProgress(level = 7, campaignDay = 66).stage)
+        assertEquals(3, RpgEngine.avatarStageForProgress(level = 15, campaignDay = 60, currentWeightKg = 69f).stage)
+        assertEquals(4, RpgEngine.avatarStageForProgress(level = 7, campaignDay = 66, currentWeightKg = 69f).stage)
     }
 
     @Test
@@ -61,6 +61,34 @@ class DomainEnginesTest {
         // Day 66 (~5000 XP) reaches ~Level 6–7, leaving Levels 8..25+ for Season 2+!
         val after66Days = RpgEngine.computeLevel(5000, campaignDay = 66)
         assertTrue("Expected Level 6..7 around Day 66, got ${after66Days.level}", after66Days.level in 6..7)
+    }
+
+    @Test
+    fun physiqueRegressesBackTowardStartingFrameIfUserDropsOff() {
+        // Earned Stage 4 at Day 66 & LVL 8 with lean weight (69kg):
+        val peak = RpgEngine.avatarStageForProgress(level = 8, campaignDay = 66, currentWeightKg = 69f, daysInactive = 0, currentStreak = 20)
+        assertEquals(4, peak.stage)
+        assertFalse(peak.isRegressed)
+
+        // 4 days off (rest/travel) -> still Stage 4, no warning
+        assertEquals(4, RpgEngine.avatarStageForProgress(level = 8, campaignDay = 66, currentWeightKg = 69f, daysInactive = 4).stage)
+        // 7 days off -> warning active, still Stage 4
+        val warn = RpgEngine.avatarStageForProgress(level = 8, campaignDay = 66, currentWeightKg = 69f, daysInactive = 7)
+        assertEquals(4, warn.stage)
+        assertNotNull(warn.regressionWarning)
+        // 12 days off -> regresses -1 to Stage 3
+        val drop1 = RpgEngine.avatarStageForProgress(level = 8, campaignDay = 66, currentWeightKg = 69f, daysInactive = 12)
+        assertEquals(3, drop1.stage)
+        assertTrue(drop1.isRegressed)
+        // 22 days off -> regresses -2 to Stage 2
+        assertEquals(2, RpgEngine.avatarStageForProgress(level = 8, campaignDay = 66, currentWeightKg = 69f, daysInactive = 22).stage)
+        // 30+ days off -> regresses all the way back to Stage 1 (Starting Frame)!
+        val dropAll = RpgEngine.avatarStageForProgress(level = 8, campaignDay = 66, currentWeightKg = 69f, daysInactive = 32)
+        assertEquals(1, dropAll.stage)
+        assertTrue(dropAll.isRegressed)
+        // Weight rebound back to 76.5kg without active streak also regresses -1 Stage
+        val wtRebound = RpgEngine.avatarStageForProgress(level = 8, campaignDay = 66, currentWeightKg = 76.5f, daysInactive = 1, currentStreak = 0)
+        assertEquals(3, wtRebound.stage)
     }
 
     @Test

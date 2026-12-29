@@ -62,7 +62,8 @@ fun TodayScreen(
 
     val prof = profile ?: UserProfileEntity()
     val camp = campaign ?: CampaignStateEntity(startDateIso = LocalDate.now().toString())
-    val levelInfo = RpgEngine.computeLevel(camp.totalXp, camp.currentDay, camp.seasonNumber, prof.currentWeightKg)
+    val daysInactive = RpgEngine.daysSinceLastActive(camp.lastActiveDateIso)
+    val levelInfo = RpgEngine.computeLevel(camp.totalXp, camp.currentDay, camp.seasonNumber, prof.currentWeightKg, daysInactive, camp.overallStreak)
     val (stageTitle, _) = RpgEngine.campaignStageForDay(camp.currentDay, camp.seasonNumber)
 
     val dow = LocalDate.now().dayOfWeek.value
@@ -291,7 +292,13 @@ fun TodayScreen(
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xD90E0D0B)).padding(vertical = 2.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("STAGE ${levelInfo.avatarStage}/4", fontFamily = FontFamily.Monospace, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = ApexColors.Amber)
+                            Text(
+                                if (levelInfo.isRegressed) "REGRESSED ${levelInfo.avatarStage}/4" else "STAGE ${levelInfo.avatarStage}/4",
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (levelInfo.isRegressed) ApexColors.Coral else ApexColors.Amber
+                            )
                         }
                     }
 
@@ -629,7 +636,8 @@ fun CharacterScreen(vm: ApexViewModel) {
 
     val prof = profile ?: UserProfileEntity()
     val camp = campaign ?: CampaignStateEntity(startDateIso = LocalDate.now().toString())
-    val levelInfo = RpgEngine.computeLevel(camp.totalXp, camp.currentDay, camp.seasonNumber, prof.currentWeightKg)
+    val daysInactive = RpgEngine.daysSinceLastActive(camp.lastActiveDateIso)
+    val levelInfo = RpgEngine.computeLevel(camp.totalXp, camp.currentDay, camp.seasonNumber, prof.currentWeightKg, daysInactive, camp.overallStreak)
     var previewStage by remember(levelInfo.avatarStage) { mutableIntStateOf(levelInfo.avatarStage) }
 
     val stages = listOf(
