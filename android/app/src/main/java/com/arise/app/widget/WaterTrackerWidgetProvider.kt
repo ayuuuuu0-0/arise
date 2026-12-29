@@ -6,6 +6,13 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.widget.RemoteViews
 import com.arise.app.MainActivity
 import com.arise.app.R
@@ -73,6 +80,43 @@ class WaterTrackerWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        private fun renderSegmentedHydrationBar(fraction: Float, segments: Int = 8): Bitmap {
+            val w = 640
+            val h = 44
+            val gap = 10f
+            val segW = (w - gap * (segments - 1)) / segments
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#25211D") }
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#3B352D")
+                style = Paint.Style.STROKE
+                strokeWidth = 2f
+            }
+            val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    0f, 0f, w.toFloat(), 0f,
+                    Color.parseColor("#FF6B00"), Color.parseColor("#DFA94B"),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            val clamped = fraction.coerceIn(0f, 1f)
+            val totalFill = clamped * segments
+            val rect = RectF()
+            for (i in 0 until segments) {
+                val left = i * (segW + gap)
+                rect.set(left, 2f, left + segW, h - 2f)
+                canvas.drawRoundRect(rect, 10f, 10f, bgPaint)
+                val segFill = (totalFill - i).coerceIn(0f, 1f)
+                if (segFill > 0.01f) {
+                    val fillRect = RectF(left, 2f, left + segW * segFill, h - 2f)
+                    canvas.drawRoundRect(fillRect, 10f, 10f, fillPaint)
+                }
+                canvas.drawRoundRect(rect, 10f, 10f, borderPaint)
+            }
+            return bmp
+        }
+
         private suspend fun updateWidgetsNow(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -83,8 +127,13 @@ class WaterTrackerWidgetProvider : AppWidgetProvider() {
             val totalMl = db.nutritionDao().getWaterTotalMl(today)
             val targetLiters = db.userProfileDao().getProfile()?.dailyWaterLiters ?: 4.0f
             val targetMl = (targetLiters * 1000f).toInt().coerceAtLeast(1000)
-            val pct = ((totalMl.toFloat() / targetMl.toFloat()) * 100f).toInt().coerceIn(0, 100)
-            val litersStr = "%.2f L / %.1f L".format(totalMl / 1000f, targetLiters)
+            val fraction = (totalMl.toFloat() / targetMl.toFloat()).coerceIn(0f, 1f)
+            val pct = (fraction * 100f).toInt().coerceIn(0, 100)
+            val remLiters = ((targetMl - totalMl).coerceAtLeast(0)) / 1000f
+            val cupsDone = totalMl / 250
+            val cupsGoal = (targetMl / 250).coerceAtLeast(1)
+
+            val segBmp = renderSegmentedHydrationBar(fraction, segments = 8)
 
             val openAppIntent = PendingIntent.getActivity(
                 context, 100,
@@ -102,9 +151,18 @@ class WaterTrackerWidgetProvider : AppWidgetProvider() {
 
             appWidgetIds.forEach { appWidgetId ->
                 val views = RemoteViews(context.packageName, R.layout.widget_water_tracker)
-                views.setTextViewText(R.id.widget_amount, litersStr)
-                views.setTextViewText(R.id.widget_percent, if (pct >= 100) "✓ $pct%" else "$pct%")
-                views.setProgressBar(R.id.widget_progress, 100, pct, false)
+                views.setTextViewText(R.id.widget_amount, "%.2f L".format(totalMl / 1000f))
+                views.setTextViewText(R.id.widget_target, "/ %.1f L GOAL".format(targetLiters))
+                views.setTextViewText(R.id.widget_glasses, "$cupsDone / $cupsGoal cups")
+                views.setTextViewText(
+                    R.id.widget_remaining,
+                    if (pct >= 100) "✓ GOAL HIT · $pct%" else "%.2f L left · $pct%%".format(remLiters, pct)
+                )
+                views.setTextColor(
+                    R.id.widget_remaining,
+                    if (pct >= 100) Color.parseColor("#4ADE80") else Color.parseColor("#DFA94B")
+                )
+                views.setImageViewBitmap(R.id.widget_water_segments, segBmp)
                 views.setOnClickPendingIntent(R.id.widget_amount, openAppIntent)
                 views.setOnClickPendingIntent(R.id.widget_tag, openAppIntent)
                 views.setOnClickPendingIntent(R.id.widget_btn_250, broadcastPi(ACTION_ADD_250, 201))
