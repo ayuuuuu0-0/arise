@@ -81,7 +81,7 @@ class WaterTrackerWidgetProvider : AppWidgetProvider() {
             val db = ApexDatabase.getInstance(context)
             val today = LocalDate.now().toString()
             val totalMl = db.nutritionDao().getWaterTotalMl(today)
-            val targetLiters = db.userProfileDao().getProfile()?.dailyWaterLiters ?: 3.0f
+            val targetLiters = db.userProfileDao().getProfile()?.dailyWaterLiters ?: 4.0f
             val targetMl = (targetLiters * 1000f).toInt().coerceAtLeast(1000)
             val pct = ((totalMl.toFloat() / targetMl.toFloat()) * 100f).toInt().coerceIn(0, 100)
             val litersStr = "%.2f L / %.1f L".format(totalMl / 1000f, targetLiters)

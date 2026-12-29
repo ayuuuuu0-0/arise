@@ -151,6 +151,9 @@ object ApexSeeder {
             if (updatedProf.currentWeightKg == 78.0f) {
                 updatedProf = updatedProf.copy(currentWeightKg = 76.7f)
             }
+            if (updatedProf.dailyWaterLiters == 3.0f) {
+                updatedProf = updatedProf.copy(dailyWaterLiters = 4.0f)
+            }
             if (updatedProf != existingProfile) {
                 db.userProfileDao().upsert(updatedProf)
             }

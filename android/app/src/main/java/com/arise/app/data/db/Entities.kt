@@ -21,8 +21,8 @@ data class UserProfileEntity(
     val vegDaysCsv: String = "2,6", // Tuesday, Saturday strictly vegetarian
     val hasWheyProtein: Boolean = false,
     val gradualProteinTargetG: Int = 110, // Complete lean athletic protein target (gradual gut-friendly ramp)
-    val dailyCalorieTarget: Int = 1800, // Consistent calorie deficit (~78kg, 164cm)
-    val dailyWaterLiters: Float = 3.0f,
+    val dailyCalorieTarget: Int = 1800, // Consistent calorie deficit (~76.7kg, 164cm)
+    val dailyWaterLiters: Float = 4.0f,
     val dailyStepTarget: Int = 8000,
     val sleepTargetTime: String = "23:00",
     val wakeTargetTime: String = "06:30",
