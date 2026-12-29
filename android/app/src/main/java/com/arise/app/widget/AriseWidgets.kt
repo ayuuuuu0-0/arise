@@ -6,7 +6,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.view.View
 import android.widget.RemoteViews
 import com.arise.app.MainActivity
@@ -140,30 +144,68 @@ class JourneyWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        private fun render66DayDotMatrix(currentDay: Int, season: Int): Bitmap {
+            val cols = 11
+            val rows = 6
+            val cell = 24
+            val gap = 8
+            val w = cols * cell + (cols - 1) * gap
+            val h = rows * cell + (rows - 1) * gap
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val activeDay = if (season > 1) 66 else currentDay.coerceIn(1, 66)
+            val rect = RectF()
+            for (r in 0 until rows) {
+                for (c in 0 until cols) {
+                    val idx = r * cols + c + 1
+                    val left = (c * (cell + gap)).toFloat()
+                    val top = (r * (cell + gap)).toFloat()
+                    rect.set(left, top, left + cell, top + cell)
+                    paint.color = when {
+                        idx < activeDay -> Color.parseColor("#FF6B00") // Completed day: Blaze Orange
+                        idx == activeDay -> Color.parseColor("#F5EFE6") // Today: Bone Ivory glow
+                        else -> Color.parseColor("#2B2620") // Upcoming day: Warm Charcoal
+                    }
+                    canvas.drawRoundRect(rect, 6f, 6f, paint)
+                }
+            }
+            return bmp
+        }
+
         private suspend fun updateNow(context: Context, mgr: AppWidgetManager, ids: IntArray) {
             val db = ApexDatabase.getInstance(context)
             val today = LocalDate.now().toString()
             val camp = db.habitCampaignDao().getCampaign()
+            val prof = db.userProfileDao().getProfile()
             val day = camp?.currentDay ?: 1
             val season = camp?.seasonNumber ?: 1
             val streak = camp?.overallStreak ?: 0
-            val lvl = RpgEngine.computeLevel(camp?.totalXp ?: 0, day, season)
-            val (stageTitle, _) = RpgEngine.campaignStageForDay(day, season)
+            val daysInactive = RpgEngine.daysSinceLastActive(camp?.lastActiveDateIso)
+            val lvl = RpgEngine.computeLevel(
+                camp?.totalXp ?: 0,
+                day,
+                season,
+                prof?.currentWeightKg ?: 76.7f,
+                daysInactive,
+                streak
+            )
             val habits = db.habitCampaignDao().getActiveHabitsList()
             val doneIds = db.habitCampaignDao().getHabitLogsForDateList(today).filter { it.completed }.map { it.habitId }.toSet()
-            val doneCount = habits.count { it.id in doneIds }
+            val leftCount = (habits.size - habits.count { it.id in doneIds }).coerceAtLeast(0)
+            val matrixBmp = render66DayDotMatrix(day, season)
             val openPi = AriseWidgetSync.openAppPendingIntent(context, 402)
 
             ids.forEach { id ->
                 val v = RemoteViews(context.packageName, R.layout.widget_journey_66)
-                v.setTextViewText(R.id.journey_day_big, "DAY $day")
-                v.setTextViewText(R.id.journey_day_total, "/ 66")
-                v.setTextViewText(R.id.journey_stage_badge, "SEASON $season")
-                v.setTextViewText(R.id.journey_stage_title, stageTitle)
-                v.setProgressBar(R.id.journey_progress, 66, day.coerceIn(1, 66), false)
-                v.setTextViewText(R.id.journey_stat_streak, "🔥 ${streak}d")
-                v.setTextViewText(R.id.journey_stat_level, "LVL ${lvl.level}")
-                v.setTextViewText(R.id.journey_stat_quests, "$doneCount / ${habits.size}")
+                v.setImageViewResource(R.id.journey_avatar, AriseWidgetSync.avatarResForStage(lvl.avatarStage))
+                v.setTextViewText(R.id.journey_day_big, if (season == 1) "$day/66" else "S$season·$day")
+                v.setTextViewText(R.id.journey_stage_badge, "LVL ${lvl.level}")
+                v.setTextViewText(
+                    R.id.journey_stage_title,
+                    if (leftCount == 0) "All quests done today · 🔥 ${streak}d" else "$leftCount quests left · 🔥 ${streak}d"
+                )
+                v.setImageViewBitmap(R.id.journey_dot_matrix, matrixBmp)
                 v.setOnClickPendingIntent(R.id.journey_widget_root, openPi)
                 mgr.updateAppWidget(id, v)
             }

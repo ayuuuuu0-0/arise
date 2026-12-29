@@ -81,45 +81,35 @@ class StreakWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val xpPct = ((lvlInfo.currentLevelXp.toFloat() / lvlInfo.xpNeededForNext.coerceAtLeast(1)) * 100f).toInt().coerceIn(5, 100)
-            val dayTag = if ((camp?.seasonNumber ?: 1) == 1) "DAY ${camp?.currentDay ?: 1}/66" else "S${camp?.seasonNumber} · D${camp?.currentDay}"
+            val habits = db.habitCampaignDao().getActiveHabitsList()
+            val doneIds = db.habitCampaignDao().getHabitLogsForDateList(today).filter { it.completed }.map { it.habitId }.toSet()
+            val nextHabit = habits.firstOrNull { it.id !in doneIds }
+            val leftCount = (habits.size - doneIds.size).coerceAtLeast(0)
+            val hour = LocalTime.now().hour
+            val speech = when {
+                lvlInfo.isRegressed -> "Softened after ${daysInactive}d off. One workout starts the comeback!"
+                lvlInfo.regressionWarning != null -> "${daysInactive}d inactive! Train today before losing form."
+                !litToday && hour >= 19 -> "Don't break our ${streak}d flame — knock out 1 quest tonight!"
+                leftCount == 0 -> "All quests cleared today. Rest up & grow stronger."
+                hour < 12 -> "Morning! Water & first quest ready?"
+                hour < 17 -> "$leftCount quests left. Keep the momentum rolling!"
+                else -> "Evening check-in: $leftCount left to lock today."
+            }
+            val nextLabel = if (nextHabit != null) "✦ ${nextHabit.title}" else "✓ All Quests Complete · 🛡 $freezes/2"
+            val dayTag = if ((camp?.seasonNumber ?: 1) == 1) "DAY ${camp?.currentDay ?: 1}/66" else "S${camp?.seasonNumber}·D${camp?.currentDay}"
 
             appWidgetIds.forEach { appWidgetId ->
                 val views = RemoteViews(context.packageName, R.layout.widget_streak_flame)
                 views.setImageViewResource(R.id.streak_widget_avatar, avatarRes)
-                views.setTextViewText(R.id.streak_widget_lvl_badge, "LVL ${lvlInfo.level}")
                 views.setInt(
                     R.id.streak_widget_root,
                     "setBackgroundResource",
                     if (isEveningUrgent) R.drawable.widget_bg_streak_urgent else R.drawable.widget_bg_obsidian
                 )
-                views.setTextViewText(R.id.streak_widget_tier, "$dayTag · ${tier.label.uppercase()}")
-                views.setTextViewText(R.id.streak_widget_mult, "${tier.multiplier}x XP")
-                views.setTextViewText(
-                    R.id.streak_widget_count,
-                    if (litToday) "🔥 $streak ${if (streak == 1) "DAY" else "DAYS"}" else "⏳ $streak ${if (streak == 1) "DAY" else "DAYS"}"
-                )
-                views.setProgressBar(R.id.streak_widget_xp_bar, 100, xpPct, false)
-                views.setTextViewText(
-                    R.id.streak_widget_status,
-                    when {
-                        litToday -> "✓ FLAME LIT · 🛡 $freezes/2"
-                        isEveningUrgent -> "⚠ LIGHT FLAME BEFORE MIDNIGHT!"
-                        else -> "○ TAP TO LIGHT TODAY'S FLAME"
-                    }
-                )
-                views.setTextColor(
-                    R.id.streak_widget_status,
-                    when {
-                        litToday -> Color.parseColor("#4ADE80")
-                        isEveningUrgent -> Color.parseColor("#E55B4D")
-                        else -> Color.parseColor("#DFA94B")
-                    }
-                )
-                views.setTextViewText(
-                    R.id.streak_widget_sub,
-                    "${camp?.totalXp ?: 0} XP · Stage ${lvlInfo.avatarStage}/4 · ${lvlInfo.rankTitle}"
-                )
+                views.setTextViewText(R.id.streak_widget_speech, speech)
+                views.setTextViewText(R.id.streak_widget_tier, "$dayTag · LVL ${lvlInfo.level} · ${tier.multiplier}x XP")
+                views.setTextViewText(R.id.streak_widget_status, nextLabel)
+                views.setTextViewText(R.id.streak_widget_count, if (litToday) "🔥 $streak" else "⏳ $streak")
                 views.setOnClickPendingIntent(R.id.streak_widget_root, openAppIntent)
                 appWidgetManager.updateAppWidget(appWidgetId, views)
             }
