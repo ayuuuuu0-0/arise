@@ -42,15 +42,25 @@ class DomainEnginesTest {
         // Anti-BS rule: Even at Level 15 on Day 1, avatar MUST stay Stage 1!
         assertEquals(1, RpgEngine.avatarStageForProgress(level = 15, campaignDay = 1).stage)
         assertEquals(1, RpgEngine.avatarStageForProgress(level = 10, campaignDay = 14).stage)
-        // Unlocks Stage 2 only once BOTH Day 15+ AND Level 5+ are reached
-        assertEquals(1, RpgEngine.avatarStageForProgress(level = 4, campaignDay = 15).stage)
-        assertEquals(2, RpgEngine.avatarStageForProgress(level = 5, campaignDay = 15).stage)
-        // Unlocks Stage 3 at Day 38+ & Level 12+
-        assertEquals(2, RpgEngine.avatarStageForProgress(level = 15, campaignDay = 30).stage)
-        assertEquals(3, RpgEngine.avatarStageForProgress(level = 12, campaignDay = 38).stage)
-        // Unlocks Stage 4 at Day 60+ & Level 20+
-        assertEquals(3, RpgEngine.avatarStageForProgress(level = 25, campaignDay = 55).stage)
-        assertEquals(4, RpgEngine.avatarStageForProgress(level = 20, campaignDay = 60).stage)
+        // Unlocks Stage 2 only once BOTH Day 15+ AND Level 3+ are reached
+        assertEquals(1, RpgEngine.avatarStageForProgress(level = 2, campaignDay = 15).stage)
+        assertEquals(2, RpgEngine.avatarStageForProgress(level = 3, campaignDay = 15).stage)
+        // Unlocks Stage 3 at Day 38+ & Level 5+
+        assertEquals(2, RpgEngine.avatarStageForProgress(level = 10, campaignDay = 30).stage)
+        assertEquals(3, RpgEngine.avatarStageForProgress(level = 5, campaignDay = 38).stage)
+        // Unlocks Stage 4 at Day 66+ & Level 7+
+        assertEquals(3, RpgEngine.avatarStageForProgress(level = 15, campaignDay = 60).stage)
+        assertEquals(4, RpgEngine.avatarStageForProgress(level = 7, campaignDay = 66).stage)
+    }
+
+    @Test
+    fun tightXpCurvePreventsFinishingLevelsInOneWeek() {
+        // Even a superhuman 700 XP week (~100 XP/day) reaches only Level 3 — never Level 7+!
+        val afterOneWeek = RpgEngine.computeLevel(700, campaignDay = 7)
+        assertTrue("Expected Level <= 3 after 1 week (700 XP), got ${afterOneWeek.level}", afterOneWeek.level <= 3)
+        // Day 66 (~5000 XP) reaches ~Level 6–7, leaving Levels 8..25+ for Season 2+!
+        val after66Days = RpgEngine.computeLevel(5000, campaignDay = 66)
+        assertTrue("Expected Level 6..7 around Day 66, got ${after66Days.level}", after66Days.level in 6..7)
     }
 
     @Test

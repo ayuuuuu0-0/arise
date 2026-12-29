@@ -75,10 +75,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
-    // Animated Exercise GIF playback (offline assets/exercise_gifs/*.gif)
-    implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("io.coil-kt:coil-gif:2.7.0")
-
     // Official Android Health Connect SDK (Samsung Health / Fitbit / Garmin sync — compileSdk 35 compatible)
     implementation("androidx.health.connect:connect-client:1.1.0-alpha11")
 

@@ -159,6 +159,9 @@ interface HabitCampaignDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHabits(habits: List<HabitEntity>)
 
+    @Query("UPDATE habits SET xpReward = :xpReward WHERE id = :id")
+    suspend fun updateHabitXpReward(id: String, xpReward: Int)
+
     @Query("SELECT * FROM habit_logs WHERE dateIso = :dateIso")
     fun observeHabitLogsForDate(dateIso: String): Flow<List<HabitLogEntity>>
 

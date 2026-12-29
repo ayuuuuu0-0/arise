@@ -1,6 +1,5 @@
 package com.arise.app.ui.components
 
-import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -24,18 +23,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.ImageLoader
-import coil.compose.AsyncImage
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
-import coil.request.ImageRequest
 import com.arise.app.R
 import com.arise.app.ui.theme.ApexColors
 import kotlin.math.PI
@@ -399,8 +392,8 @@ fun HexagonRadarChart(
 }
 
 /**
- * Looping animated Exercise Form GIF viewer loaded offline from assets/exercise_gifs/<id>.gif.
- * Tap to open an enlarged view with form instructions.
+ * Delegates to the native 60–120 FPS razor-sharp vector anatomical Exercise Motion Engine
+ * with exact biomechanics for all 16 exercises, 0.5x slow-mo, pause/play, and expand modal.
  */
 @Composable
 fun ExerciseGifPlayer(
@@ -409,102 +402,10 @@ fun ExerciseGifPlayer(
     instructions: String,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    var expanded by remember { mutableStateOf(false) }
-
-    val gifLoader = remember(context) {
-        ImageLoader.Builder(context)
-            .components {
-                if (Build.VERSION.SDK_INT >= 28) {
-                    add(ImageDecoderDecoder.Factory())
-                } else {
-                    add(GifDecoder.Factory())
-                }
-            }
-            .build()
-    }
-
-    val assetUri = remember(exerciseId) { "file:///android_asset/exercise_gifs/$exerciseId.gif" }
-    val studioBg = remember(exerciseId) {
-        if (exerciseId in setOf("incline_db_press", "ohp_db", "lat_pulldown", "cable_row")) {
-            Color(0xFF5D5D5D) // Seamless neutral studio match for 3D gym machine renders
-        } else {
-            Color(0xFFFDFDFD) // Crisp Hevy/MuscleWiki anatomical white studio backdrop (zero blur, zero cropping!)
-        }
-    }
-
-    Box(
+    ExerciseMotionPlayer(
+        exerciseId = exerciseId,
+        exerciseName = exerciseName,
+        instructions = instructions,
         modifier = modifier
-            .fillMaxWidth()
-            .height(205.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(studioBg)
-            .border(1.dp, ApexColors.CardBorder, RoundedCornerShape(14.dp))
-            .clickable { expanded = true }
-    ) {
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(assetUri)
-                .crossfade(false)
-                .build(),
-            imageLoader = gifLoader,
-            contentDescription = "$exerciseName animated form demo",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize()
-        )
-        Surface(
-            color = Color(0xD912100E),
-            shape = RoundedCornerShape(6.dp),
-            border = BorderStroke(1.dp, ApexColors.Amber.copy(alpha = 0.6f)),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-        ) {
-            Text(
-                "HD 3D · TAP TO EXPAND",
-                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                fontFamily = FontFamily.Monospace,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold,
-                color = ApexColors.TextPrimary
-            )
-        }
-    }
-
-    if (expanded) {
-        AlertDialog(
-            onDismissRequest = { expanded = false },
-            containerColor = ApexColors.CardDark,
-            title = {
-                Text(exerciseName, color = ApexColors.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(260.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(studioBg)
-                            .border(1.dp, ApexColors.Amber.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
-                    ) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context).data(assetUri).build(),
-                            imageLoader = gifLoader,
-                            contentDescription = "$exerciseName enlarged GIF",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                    Text(instructions, fontSize = 13.sp, color = ApexColors.TextSecondary, lineHeight = 19.sp)
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = { expanded = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Amber)
-                ) {
-                    Text("Got It", color = ApexColors.Obsidian, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-        )
-    }
+    )
 }

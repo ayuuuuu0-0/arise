@@ -170,7 +170,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val id = "custom_${System.currentTimeMillis()}"
             db.habitCampaignDao().upsertHabit(
-                HabitEntity(id = id, title = title.trim(), category = category, xpReward = 25, isMinimumViable = isMvd)
+                HabitEntity(id = id, title = title.trim(), category = category, xpReward = 5, isMinimumViable = isMvd)
             )
             _statusToast.value = "Custom habit added"
         }
@@ -218,7 +218,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
             val draftSets = db.workoutDao().getActiveSetsForTemplate(template.id)
             if (draftSets.isEmpty()) return@launch
             val totalVol = draftSets.sumOf { (it.weightKg * it.reps).toDouble() }.toFloat()
-            val xp = (80 + draftSets.size * 5).coerceAtMost(180)
+            val xp = (22 + draftSets.size).coerceAtMost(40)
             val sessionId = db.workoutDao().insertSession(
                 WorkoutSessionEntity(
                     dateIso = todayIso,
@@ -266,7 +266,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             val pace = if (distanceKm > 0.05f) durationMin / distanceKm else 0f
-            val xp = (50 + (distanceKm * 15).toInt()).coerceAtMost(140)
+            val xp = (12 + (distanceKm * 3).toInt()).coerceAtMost(30)
             db.workoutDao().insertRunSession(
                 RunSessionEntity(
                     dateIso = todayIso,
@@ -310,7 +310,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                     if (db.workoutDao().getRunByHealthConnectId(item.healthConnectId) != null) continue
                     // Only award live XP for today/yesterday runs; older historical imports log at 0 XP so they never flood levels!
                     val isRecent = item.dateIso >= recentCutoff
-                    val xp = if (isRecent) (40 + (item.distanceKm * 12).toInt()).coerceAtMost(110) else 0
+                    val xp = if (isRecent) (12 + (item.distanceKm * 3).toInt()).coerceAtMost(30) else 0
                     db.workoutDao().insertRunSession(
                         RunSessionEntity(
                             dateIso = item.dateIso,
@@ -355,9 +355,10 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
             )
             WaterTrackerWidgetProvider.refreshAll(getApplication())
             val after = before + amountMl
-            if (before < targetMl && after >= targetMl) {
-                awardXp(20, "recovery", "Hydration Target Reached (${"%.1f".format(targetMl / 1000f)} L)")
-                _statusToast.value = "Hydration goal hit! (+20 XP)"
+            val waterSrc = "Hydration Target Reached (${"%.1f".format(targetMl / 1000f)} L)"
+            if (before < targetMl && after >= targetMl && db.habitCampaignDao().countXpEventsForDateAndSource(todayIso, waterSrc) == 0) {
+                awardXp(6, "recovery", waterSrc)
+                _statusToast.value = "Hydration goal hit! (+6 XP)"
             } else {
                 _statusToast.value = "+${amountMl} ml water saved (${"%.2f".format(after / 1000f)} L)"
             }
@@ -403,7 +404,10 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                     isOutsideFood = isOutside
                 )
             )
-            awardXp(10, "nutrition", "Logged $slot: $name")
+            val mealXpSrc = "Logged $slot: $name"
+            if (db.habitCampaignDao().countXpEventsForDateAndSource(todayIso, mealXpSrc) == 0) {
+                awardXp(2, "nutrition", mealXpSrc)
+            }
             val prof = db.userProfileDao().getProfile()
             val totalP = db.nutritionDao().getMealsForDate(todayIso).sumOf { it.proteinG }
             val vegDays = prof?.vegDaysCsv?.split(",")?.mapNotNull { it.trim().toIntOrNull() }?.toSet() ?: setOf(2, 6)
@@ -442,7 +446,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                 val dietSrc = "Diet Plan: ${slot.title}"
                 val firstToday = db.habitCampaignDao().countXpEventsForDateAndSource(todayIso, dietSrc) == 0
                 if (firstToday) {
-                    awardXp(15, "nutrition", dietSrc)
+                    awardXp(3, "nutrition", dietSrc)
                 }
                 val prof = db.userProfileDao().getProfile()
                 val totalP = db.nutritionDao().getMealsForDate(todayIso).sumOf { it.proteinG }
@@ -450,7 +454,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                 if (prof != null && todayDow in vegDays && totalP >= prof.gradualProteinTargetG) {
                     unlockAchievement("ach_veg_master")
                 }
-                _statusToast.value = if (firstToday) "Checked off ${slot.timeLabel} (+${slot.proteinG}g P · +15 XP)" else "Checked off ${slot.timeLabel} (+${slot.proteinG}g P)"
+                _statusToast.value = if (firstToday) "Checked off ${slot.timeLabel} (+${slot.proteinG}g P · +3 XP)" else "Checked off ${slot.timeLabel} (+${slot.proteinG}g P)"
             }
         }
     }
@@ -476,8 +480,12 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
             if (weightKg != null && weightKg > 30f) {
                 db.userProfileDao().upsert(prof.copy(currentWeightKg = weightKg))
             }
-            awardXp(20, "recovery", "Daily check-in & reflection")
-            _statusToast.value = "Daily check-in saved (+20 XP)"
+            val checkInSrc = "Daily check-in & reflection"
+            val firstCheckIn = db.habitCampaignDao().countXpEventsForDateAndSource(todayIso, checkInSrc) == 0
+            if (firstCheckIn) {
+                awardXp(6, "recovery", checkInSrc)
+            }
+            _statusToast.value = if (firstCheckIn) "Daily check-in saved (+6 XP)" else "Daily check-in updated"
         }
     }
 
@@ -499,8 +507,8 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                     dailyCommitmentSigned = true
                 )
             )
-            awardXp(35, "discipline", "Private Discipline Commitment")
-            _statusToast.value = "Clean day logged (Private)"
+            awardXp(10, "discipline", "Private Discipline Commitment")
+            _statusToast.value = "Clean day logged (+10 XP · Private)"
         }
     }
 
@@ -516,8 +524,10 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                     privateNote = note
                 )
             )
-            if (resisted) awardXp(25, "discipline", "Urge redirected ($action)")
-            _statusToast.value = if (resisted) "Urge logged & redirected (+25 XP)" else "Urge logged privately"
+            val urgeSrc = "Urge redirected ($action)"
+            val firstUrge = resisted && db.habitCampaignDao().countXpEventsForDateAndSource(todayIso, urgeSrc) == 0
+            if (firstUrge) awardXp(5, "discipline", urgeSrc)
+            _statusToast.value = if (firstUrge) "Urge logged & redirected (+5 XP)" else "Urge logged privately"
         }
     }
 
@@ -642,7 +652,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                 db.coachDao().upsertMemory(
                     CoachMemoryEntity(category = rec.category, factText = "Approved adjustment: ${rec.title} (${rec.whatToChange})", updatedIso = todayIso)
                 )
-                awardXp(15, "focus", "Applied Coach Recommendation")
+                awardXp(4, "focus", "Applied Coach Recommendation")
             }
             _statusToast.value = if (approved) "Recommendation approved & applied" else "Recommendation rejected"
         }

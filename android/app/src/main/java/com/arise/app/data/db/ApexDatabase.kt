@@ -231,7 +231,14 @@ object ApexSeeder {
             db.nutritionDao().insertPgMenu(defaultPgMenu())
             db.nutritionDao().insertFoodItems(defaultFoodCatalog())
         }
-        db.habitCampaignDao().insertHabits(defaultHabits())
+        if (db.habitCampaignDao().getActiveHabitsList().isEmpty()) {
+            db.habitCampaignDao().insertHabits(defaultHabits())
+        } else {
+            // Non-destructive XP rebalance: tighten seeded habit XP (5–7 XP) while preserving every streak!
+            defaultHabits().forEach { h ->
+                db.habitCampaignDao().updateHabitXpReward(h.id, h.xpReward)
+            }
+        }
         db.habitCampaignDao().upsertAchievements(defaultAchievements())
 
         // Initial structured coach memory from user's known profile (editable & deletable)
@@ -360,12 +367,12 @@ object ApexSeeder {
     )
 
     private fun defaultHabits() = listOf(
-        HabitEntity("h_morning_water", "Morning Hydration + 5-Min Mobility", "fitness", 20, isMinimumViable = true),
-        HabitEntity("h_protein_target", "Hit Gradual Protein Target (PG + Add-on)", "nutrition", 30, isMinimumViable = true),
-        HabitEntity("h_steps", "8,000 Steps / Post-Dinner Walk", "fitness", 25, isMinimumViable = true),
-        HabitEntity("h_phone_free_bed", "Phone-Free Bedtime (30m before sleep)", "discipline", 35, isMinimumViable = true),
-        HabitEntity("h_deep_focus", "1 Deep Focus Block (25–45 min)", "focus", 25, isMinimumViable = false),
-        HabitEntity("h_evening_review", "2-Min Evening Check-In & Tomorrow Plan", "recovery", 20, isMinimumViable = false)
+        HabitEntity("h_morning_water", "Morning Hydration + 5-Min Mobility", "fitness", 5, isMinimumViable = true),
+        HabitEntity("h_protein_target", "Hit Gradual Protein Target (PG + Add-on)", "nutrition", 7, isMinimumViable = true),
+        HabitEntity("h_steps", "8,000 Steps / Post-Dinner Walk", "fitness", 6, isMinimumViable = true),
+        HabitEntity("h_phone_free_bed", "Phone-Free Bedtime (30m before sleep)", "discipline", 7, isMinimumViable = true),
+        HabitEntity("h_deep_focus", "1 Deep Focus Block (25–45 min)", "focus", 5, isMinimumViable = false),
+        HabitEntity("h_evening_review", "2-Min Evening Check-In & Tomorrow Plan", "recovery", 5, isMinimumViable = false)
     )
 
     private fun defaultAchievements() = listOf(

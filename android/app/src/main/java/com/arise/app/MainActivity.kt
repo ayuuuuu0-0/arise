@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.arise.app.notifications.NotificationHelper
 import com.arise.app.ui.ApexViewModel
+import com.arise.app.ui.components.Arise3DExerciseCatalog
 import com.arise.app.ui.screens.*
 import com.arise.app.ui.theme.ApexColors
 import com.arise.app.ui.theme.AriseTheme
@@ -65,6 +66,7 @@ fun ApexRootApp(vm: ApexViewModel = viewModel()) {
     }
 
     LaunchedEffect(Unit) {
+        Arise3DExerciseCatalog.prewarm(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             if (!granted) {

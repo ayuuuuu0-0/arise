@@ -26,30 +26,33 @@ object RpgEngine {
     private val rankTitles = listOf(
         "E-Rank Initiate", "E-Rank Challenger", "D-Rank Striker", "D-Rank Vanguard",
         "C-Rank Ironclad", "C-Rank Sentinel", "B-Rank Ascendant", "B-Rank Catalyst",
-        "A-Rank Sovereign", "S-Rank Apex"
+        "A-Rank Sovereign", "A-Rank Warlord", "S-Rank Apex", "S-Rank Shadow",
+        "National Rank · Titan", "Monarch of Discipline"
     )
 
     private val levelRewards = listOf(
         "Baseline Profile & 66-Day Campaign Unlocked",
         "Title: 'Consistent Starter' + Minimum Viable Day Mode",
-        "Badge: 'Momentum Builder' + Weekly Recovery Trends",
-        "Title: 'PG Macro Tactician' + Veg-Day Protein Mastery",
         "Stage 2 Level Requirement Met (Evolves @ Day 15!)",
-        "Badge: 'Iron Discipline' + Deep Analytics",
+        "Title: 'PG Macro Tactician' + Veg-Day Protein Mastery",
+        "Stage 3 Level Requirement Met (Evolves @ Day 38!)",
+        "Badge: 'Iron Discipline' + Deep Weekly Analytics",
+        "Stage 4 Level Requirement Met (Evolves @ Day 66!)",
         "Title: 'Resilient Runner' + Deload Intelligence",
         "Title: 'Peak Operator' + High-Volume Strength Mode",
-        "Title: 'Vanguard' + Custom Prestige Crest",
-        "Season 2+ Infinite Mastery + Apex Sovereign Path"
+        "Title: 'A-Rank Vanguard' + Season 2 Mastery Crest",
+        "Title: 'S-Rank Apex' + Elite Year-Round Progression",
+        "Title: 'Shadow Monarch' + Infinite Mastery Prestige"
     )
 
     /**
-     * Gradual, realistic body transformation gate:
-     * Requires BOTH real campaign days elapsed AND Level so your avatar never jumps
-     * from starter to fit in a single day of logging!
+     * Gradual, realistic body transformation gate calibrated to tight long-term XP:
+     * Requires BOTH real campaign days elapsed AND earned Level so neither avatar nor levels
+     * can ever be speedrun in a week!
      * - Stage 1: Days 1–14 (Starting Frame)
-     * - Stage 2: Day 15+ AND Level 5+ (Rebuilding Frame)
-     * - Stage 3: Day 38+ AND Level 12+ (Lean Athletic)
-     * - Stage 4: Day 60+ AND Level 20+ (Apex Sovereign)
+     * - Stage 2: Day 15+ AND Level 3+ (Rebuilding Frame)
+     * - Stage 3: Day 38+ AND Level 5+ (Lean Athletic)
+     * - Stage 4: Day 66+ AND Level 7+ (Apex Sovereign)
      */
     fun avatarStageForProgress(
         level: Int,
@@ -60,10 +63,10 @@ object RpgEngine {
         val totalDays = ((seasonNumber - 1).coerceAtLeast(0) * 66) + campaignDay.coerceAtLeast(1)
         val wtStr = "%.1f kg".format(currentWeightKg)
         return when {
-            totalDays >= 60 && level >= 20 -> AvatarStageInfo(4, "Stage 4 · Apex Sovereign", null, null, "MAX FORM")
-            totalDays >= 38 && level >= 12 -> AvatarStageInfo(3, "Stage 3 · Lean Athletic", 20, 60, "Day 60 & LVL 20")
-            totalDays >= 15 && level >= 5 -> AvatarStageInfo(2, "Stage 2 · Rebuilding Frame", 12, 38, "Day 38 & LVL 12")
-            else -> AvatarStageInfo(1, "Stage 1 · Starting Frame ($wtStr)", 5, 15, "Day 15 & LVL 5")
+            totalDays >= 66 && level >= 7 -> AvatarStageInfo(4, "Stage 4 · Apex Sovereign", null, null, "MAX FORM")
+            totalDays >= 38 && level >= 5 -> AvatarStageInfo(3, "Stage 3 · Lean Athletic", 7, 66, "Day 66 & LVL 7")
+            totalDays >= 15 && level >= 3 -> AvatarStageInfo(2, "Stage 2 · Rebuilding Frame", 5, 38, "Day 38 & LVL 5")
+            else -> AvatarStageInfo(1, "Stage 1 · Starting Frame ($wtStr)", 3, 15, "Day 15 & LVL 3")
         }
     }
 
@@ -97,7 +100,11 @@ object RpgEngine {
         }
     }
 
-    fun xpForLevel(level: Int): Int = (250.0 * level.toDouble().pow(1.28)).roundToInt()
+    /**
+     * Long-term RPG XP curve (with tight ~55–95 XP/day economy):
+     * L1→2: 180 XP (~3 days) | L3: ~10 days | L5: ~35 days | L7: ~Day 66+ | L10: ~6 months | L15+: 1.5+ years!
+     */
+    fun xpForLevel(level: Int): Int = (180.0 * level.toDouble().pow(1.32)).roundToInt()
 
     fun campaignStageForDay(day: Int, season: Int): Pair<String, String> {
         if (season > 1 || day > 66) {
@@ -131,11 +138,11 @@ object RpgEngine {
 
     fun streakTier(streakDays: Int): StreakTier {
         val (label, mult) = when {
-            streakDays >= 66 -> "Apex Sovereign" to 2.0f
-            streakDays >= 30 -> "Unbreakable" to 1.5f
-            streakDays >= 14 -> "Locked In" to 1.35f
-            streakDays >= 7 -> "Iron Week" to 1.2f
-            streakDays >= 3 -> "Ignited" to 1.1f
+            streakDays >= 66 -> "Apex Sovereign" to 1.35f
+            streakDays >= 30 -> "Unbreakable" to 1.25f
+            streakDays >= 14 -> "Locked In" to 1.15f
+            streakDays >= 7 -> "Iron Week" to 1.10f
+            streakDays >= 3 -> "Ignited" to 1.05f
             else -> "Spark" to 1.0f
         }
         val rem = 7 - (streakDays % 7)

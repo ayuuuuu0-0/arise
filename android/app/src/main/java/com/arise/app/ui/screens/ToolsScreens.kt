@@ -99,10 +99,10 @@ fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
                     item {
                         IllustratedBannerCard(
                             imageRes = R.drawable.banner_workout,
-                            tag = "ANTI-RUSH · ANIMATED GIFS",
+                            tag = "ANTI-RUSH · REAL 3D GPU",
                             tagColor = ApexColors.Amber,
                             title = "Workout Engine",
-                            subtitle = "Beat Monday chest rush · Looping exercise GIFs & DB set save",
+                            subtitle = "Beat Monday chest rush · Live 360° 3D anatomical demos & DB set save",
                             compact = true,
                             onClick = { activeTool = "workout" }
                         )
@@ -271,8 +271,8 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
                         Text("$countDone/${ex.defaultSets} sets", fontFamily = FontFamily.Monospace, color = ApexColors.Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Text("${ex.primaryMuscle} · ${ex.repRangeMin}–${ex.repRangeMax} reps · Rest ${ex.restSeconds}s", fontSize = 11.sp, color = ApexColors.TextMuted)
-                    // Looping offline animated Exercise Form GIF (tap to expand)
-                    ExerciseGifPlayer(
+                    // Native 60–120 FPS anatomical Exercise Motion Demo (tap to expand, 0.5x slow-mo, pause)
+                    ExerciseMotionPlayer(
                         exerciseId = ex.id,
                         exerciseName = ex.name,
                         instructions = ex.instructions
