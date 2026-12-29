@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Crisp geometric Arise "A" crest + spark for status bar notifications -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.2L4.2,20.5L7.6,20.5L9.4,16L14.6,16L16.4,20.5L19.8,20.5L12,2.2ZM10.4,13.2L12,8.8L13.6,13.2L10.4,13.2Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,18.2L13.4,19.6L12,21L10.6,19.6Z" />
+</vector>

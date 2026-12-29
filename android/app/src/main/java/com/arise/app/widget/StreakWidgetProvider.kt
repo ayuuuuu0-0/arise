@@ -101,11 +101,13 @@ class StreakWidgetProvider : AppWidgetProvider() {
             appWidgetIds.forEach { appWidgetId ->
                 val views = RemoteViews(context.packageName, R.layout.widget_streak_flame)
                 views.setImageViewResource(R.id.streak_widget_avatar, avatarRes)
-                views.setInt(
-                    R.id.streak_widget_root,
-                    "setBackgroundResource",
-                    if (isEveningUrgent) R.drawable.widget_bg_streak_urgent else R.drawable.widget_bg_obsidian
-                )
+                val bgRes = when {
+                    lvlInfo.isRegressed -> R.drawable.widget_bg_mood_regressed
+                    isEveningUrgent -> R.drawable.widget_bg_streak_urgent
+                    litToday -> R.drawable.widget_bg_mood_lit
+                    else -> R.drawable.widget_bg_mood_calm
+                }
+                views.setInt(R.id.streak_widget_root, "setBackgroundResource", bgRes)
                 views.setTextViewText(R.id.streak_widget_speech, speech)
                 views.setTextViewText(R.id.streak_widget_tier, "$dayTag · LVL ${lvlInfo.level} · ${tier.multiplier}x XP")
                 views.setTextViewText(R.id.streak_widget_status, nextLabel)

@@ -7,14 +7,22 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.arise.app.MainActivity
+import com.arise.app.R
 import com.arise.app.data.db.ApexDatabase
 import com.arise.app.data.db.WaterLogEntity
 import com.arise.app.domain.RpgEngine
 import com.arise.app.widget.AriseWidgetSync
-import com.arise.app.widget.StreakWidgetProvider
 import com.arise.app.widget.WaterTrackerWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +30,20 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+
+enum class NotificationMood(
+    val colorHex: Int,
+    val badgeEmoji: String,
+    val highPriority: Boolean
+) {
+    LAUNCH(Color.parseColor("#FF6B00"), "⚡", false),
+    HYDRATION(Color.parseColor("#DFA94B"), "💧", false),
+    GENTLE(Color.parseColor("#9B87F5"), "👀", false),
+    RESCUE(Color.parseColor("#E53935"), "🔥", true),
+    FINAL_CALL(Color.parseColor("#FF1744"), "🚨", true),
+    LIT(Color.parseColor("#FF6B00"), "🔥", false),
+    MILESTONE(Color.parseColor("#F0BC56"), "🏆", true)
+}
 
 object NotificationHelper {
     const val CHANNEL_ROUTINE = "arise_routine"
@@ -70,7 +92,6 @@ object NotificationHelper {
 
     /**
      * Schedules all 6 exact daily local alarms via AlarmManager (works 100% offline, $0/mo).
-     * Automatically skips firing when user has already lit their flame or hit their water pace.
      */
     fun scheduleDailyRoutineWorkers(context: Context) {
         ensureChannels(context)
@@ -104,6 +125,76 @@ object NotificationHelper {
         }
     }
 
+    private fun avatarResForStage(stage: Int): Int = when (stage) {
+        1 -> R.drawable.avatar_stage_1
+        2 -> R.drawable.avatar_stage_2
+        3 -> R.drawable.avatar_stage_3
+        else -> R.drawable.avatar_stage_4
+    }
+
+    /**
+     * Renders a crisp Duolingo-style circular notification avatar with a glowing mood ring
+     * and corner emoji badge!
+     */
+    private fun buildMoodAvatarBitmap(context: Context, stage: Int, mood: NotificationMood): Bitmap {
+        val size = 192
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val raw = runCatching { BitmapFactory.decodeResource(context.resources, avatarResForStage(stage)) }.getOrNull()
+
+        val cx = size / 2f
+        val cy = size / 2f
+        val ringR = size / 2f - 6f
+
+        // Dark backing circle
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#141210") }
+        canvas.drawCircle(cx, cy, ringR, bgPaint)
+
+        // Cropped circular avatar
+        if (raw != null) {
+            val minSide = minOf(raw.width, raw.height)
+            val square = Bitmap.createBitmap(raw, (raw.width - minSide) / 2, 0, minSide, minSide)
+            val scaled = Bitmap.createScaledBitmap(square, size - 24, size - 24, true)
+            val shader = BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            val matrix = android.graphics.Matrix().apply { postTranslate(12f, 12f) }
+            shader.setLocalMatrix(matrix)
+            val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
+            canvas.drawCircle(cx, cy, ringR - 8f, imgPaint)
+            if (square !== raw) square.recycle()
+            if (scaled !== square) scaled.recycle()
+        }
+
+        // Glowing mood ring
+        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = mood.colorHex
+            style = Paint.Style.STROKE
+            strokeWidth = 9f
+        }
+        canvas.drawCircle(cx, cy, ringR - 4f, ringPaint)
+
+        // Corner emoji pill badge (Duolingo signature flair)
+        val badgeR = 32f
+        val bx = size - 36f
+        val by = size - 36f
+        val badgeBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0E0D0B") }
+        val badgeBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = mood.colorHex
+            style = Paint.Style.STROKE
+            strokeWidth = 4f
+        }
+        canvas.drawCircle(bx, by, badgeR, badgeBg)
+        canvas.drawCircle(bx, by, badgeR, badgeBorder)
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 34f
+            textAlign = Paint.Align.CENTER
+        }
+        val fontMetrics = textPaint.fontMetrics
+        val baseline = by - (fontMetrics.ascent + fontMetrics.descent) / 2f
+        canvas.drawText(mood.badgeEmoji, bx, baseline, textPaint)
+
+        return bmp
+    }
+
     /**
      * Privacy rule: NEVER expose private abstinence or medication details in any notification text.
      */
@@ -112,7 +203,8 @@ object NotificationHelper {
         id: Int,
         title: String,
         body: String,
-        highPriority: Boolean = false,
+        mood: NotificationMood = NotificationMood.LAUNCH,
+        avatarStage: Int = 1,
         includeWaterActions: Boolean = false
     ) {
         ensureChannels(context)
@@ -125,15 +217,25 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val builder = NotificationCompat.Builder(context, if (highPriority) CHANNEL_STREAK_RESCUE else CHANNEL_ROUTINE)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        val largeIcon = runCatching { buildMoodAvatarBitmap(context, avatarStage, mood) }.getOrNull()
+
+        val builder = NotificationCompat.Builder(
+            context,
+            if (mood.highPriority) CHANNEL_STREAK_RESCUE else CHANNEL_ROUTINE
+        )
+            .setSmallIcon(R.drawable.ic_stat_arise)
+            .setColor(mood.colorHex)
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setPriority(if (highPriority) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body).setBigContentTitle(title))
+            .setPriority(if (mood.highPriority) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(openIntent)
             .setAutoCancel(true)
+
+        if (largeIcon != null) {
+            builder.setLargeIcon(largeIcon)
+        }
 
         if (includeWaterActions) {
             val pi250 = PendingIntent.getBroadcast(
@@ -152,26 +254,53 @@ object NotificationHelper {
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            builder.addAction(0, "+250 ml", pi250)
-            builder.addAction(0, "+500 ml", pi500)
+            builder.addAction(0, "🥤 +250 ml", pi250)
+            builder.addAction(0, "💧 +500 ml", pi500)
         }
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         runCatching { nm.notify(id, builder.build()) }
     }
 
-    fun sendTestStreakAlert(context: Context, currentStreak: Int, litToday: Boolean, freezes: Int) {
-        val title = if (litToday) {
-            "🔥 ${currentStreak}-Day Flame is Lit!"
-        } else {
-            "🔥 Don't break your ${currentStreak.coerceAtLeast(1)}-day streak!"
+    fun sendTestStreakAlert(
+        context: Context,
+        currentStreak: Int,
+        litToday: Boolean,
+        freezes: Int,
+        moodKey: String = "auto",
+        avatarStage: Int = 1
+    ) {
+        when (moodKey) {
+            "hydration" -> showSafeReminder(
+                context, 4997,
+                "💧 Quick sip check! (1.50 L / 4.0 L)",
+                "A quick glass right now keeps energy sharp and kills evening cravings. Tap a button below — no need to even open Arise!",
+                mood = NotificationMood.HYDRATION,
+                avatarStage = avatarStage,
+                includeWaterActions = true
+            )
+            "rescue" -> showSafeReminder(
+                context, 4998,
+                "🚨 Don't let ${currentStreak.coerceAtLeast(1)} days turn to zero!",
+                "Midnight is closing in! Knock out 1 quick quest (2 mins) to protect your flame & multiplier. (Shields: $freezes/2)",
+                mood = NotificationMood.FINAL_CALL,
+                avatarStage = avatarStage
+            )
+            "lit" -> showSafeReminder(
+                context, 4999,
+                "🔥 ${currentStreak.coerceAtLeast(1)}-Day Flame LOCKED!",
+                "You showed up today! Your icon stays Ignited 🔥 and tonight's rescue alerts stay silent. (Shields: $freezes/2)",
+                mood = NotificationMood.LIT,
+                avatarStage = avatarStage
+            )
+            else -> {
+                if (litToday) {
+                    sendTestStreakAlert(context, currentStreak, true, freezes, "lit", avatarStage)
+                } else {
+                    sendTestStreakAlert(context, currentStreak, false, freezes, "rescue", avatarStage)
+                }
+            }
         }
-        val body = if (litToday) {
-            "Notifications are working! Tonight's rescue alerts will stay silent since you already showed up today. (Shields: $freezes/2)"
-        } else {
-            "Test Rescue Alert · Log 1 meal, water goal, or quick quest to lock today's flame and boost your XP multiplier."
-        }
-        showSafeReminder(context, 4999, title, body, highPriority = true, includeWaterActions = false)
     }
 }
 
@@ -195,6 +324,7 @@ class ApexNotificationReceiver : BroadcastReceiver() {
                         WaterLogEntity(dateIso = today, amountMl = ml, timestampIso = LocalDateTime.now().toString())
                     )
                     WaterTrackerWidgetProvider.refreshAll(context)
+                    DynamicIconManager.syncIconForCurrentMood(context)
                     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                     nm.cancel(402)
                     nm.cancel(403)
@@ -211,9 +341,9 @@ class ApexNotificationReceiver : BroadcastReceiver() {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     handleSmartAlarm(context, slot)
-                    // Reschedule all slots for tomorrow so exact alarms never stop
                     NotificationHelper.scheduleDailyRoutineWorkers(context)
                     AriseWidgetSync.refreshAll(context)
+                    DynamicIconManager.syncIconForCurrentMood(context)
                 } finally {
                     pending.finish()
                 }
@@ -224,6 +354,7 @@ class ApexNotificationReceiver : BroadcastReceiver() {
     private suspend fun handleSmartAlarm(context: Context, slot: String) {
         val db = ApexDatabase.getInstance(context)
         val today = LocalDate.now().toString()
+        val daySeed = LocalDate.now().dayOfYear
         val dow = LocalDate.now().dayOfWeek.value
         val camp = db.habitCampaignDao().getCampaign()
         val prof = db.userProfileDao().getProfile()
@@ -231,84 +362,119 @@ class ApexNotificationReceiver : BroadcastReceiver() {
         val litToday = camp?.streakLitTodayDateIso == today || db.habitCampaignDao().getStreakDay(today)?.status == "LIT"
         val freezes = camp?.streakFreezesAvailable ?: 1
         val tier = RpgEngine.streakTier(streak)
+        val daysInactive = RpgEngine.daysSinceLastActive(camp?.lastActiveDateIso)
+        val lvlInfo = RpgEngine.computeLevel(
+            camp?.totalXp ?: 0,
+            camp?.currentDay ?: 1,
+            camp?.seasonNumber ?: 1,
+            prof?.currentWeightKg ?: 76.7f,
+            daysInactive,
+            streak
+        )
 
         val waterMl = db.nutritionDao().getWaterTotalMl(today)
-        val waterTargetMl = ((prof?.dailyWaterLiters ?: 3.0f) * 1000f).toInt().coerceAtLeast(1500)
+        val waterTargetMl = ((prof?.dailyWaterLiters ?: 4.0f) * 1000f).toInt().coerceAtLeast(1500)
         val waterPct = (waterMl * 100) / waterTargetMl
 
         when (slot) {
             "morning_launch" -> {
                 val isStrength = dow in setOf(1, 3, 4) // Mon Pull, Wed Push, Thu Legs
                 val dayNum = camp?.currentDay ?: 1
+                val titles = listOf(
+                    "⚡ Day $dayNum/66 · Rise & lock it in!",
+                    "🌅 Fresh day, fresh flame (${streak}d)",
+                    "💪 Let's own Day $dayNum today!"
+                )
                 val body = if (isStrength) {
-                    "Strength Day (Anti-Rush Split) + Calorie-Deficit PG Diet ready. Start with 500 ml water to light Day $dayNum."
+                    "🏋️ Strength Day (Anti-Rush Split) + Calorie-Deficit PG Diet ready. Start with +500 ml water below!"
                 } else {
-                    "Non-Gym Day: Optional Gradual Run/Walk on Tue/Sat (or easy 8k recovery walk). Check today's PG swaps & hydrate early."
+                    "👟 Non-Gym Day: Optional Run/Walk (Tue/Sat) or easy 8k steps. Check PG swaps & hydrate early!"
                 }
                 NotificationHelper.showSafeReminder(
                     context, 401,
-                    "✦ Day $dayNum/66 · Light Your Flame Early",
+                    titles[daySeed % titles.size],
                     body,
-                    highPriority = false,
+                    mood = NotificationMood.LAUNCH,
+                    avatarStage = lvlInfo.avatarStage,
                     includeWaterActions = true
                 )
             }
             "hydration_am" -> {
-                // Smart check: ONLY notify if behind 40% hydration pace
                 if (waterPct < 40) {
+                    val titles = listOf(
+                        "💧 Quick sip check! (${"%.2f".format(waterMl / 1000f)}L / ${"%.1f".format(waterTargetMl / 1000f)}L)",
+                        "🫗 Don't run dry before lunch!"
+                    )
                     NotificationHelper.showSafeReminder(
                         context, 402,
-                        "💧 Hydration Check (${"%.2f".format(waterMl / 1000f)}L / ${"%.1f".format(waterTargetMl / 1000f)}L)",
-                        "Drink a glass before office/WFH lunch to stay sharp and curb cravings.",
-                        highPriority = false,
+                        titles[daySeed % titles.size],
+                        "Grab a glass right now — keeps focus high and stops mindless snacking. Tap below to log instantly!",
+                        mood = NotificationMood.HYDRATION,
+                        avatarStage = lvlInfo.avatarStage,
                         includeWaterActions = true
                     )
                 }
             }
             "hydration_pm" -> {
-                // Smart check: ONLY notify if behind 70% hydration pace
                 if (waterPct < 70) {
+                    val titles = listOf(
+                        "🧊 Afternoon recharge · $waterPct% water",
+                        "💧 You're at $waterPct% — quick catch-up!"
+                    )
                     NotificationHelper.showSafeReminder(
                         context, 403,
-                        "💧 Afternoon Water Boost (${waterPct}%)",
-                        "Quick 500 ml now + structured 5:30 PM snack keeps evening cravings away.",
-                        highPriority = false,
+                        titles[daySeed % titles.size],
+                        "500 ml right now + your 5:30 PM snack keeps evening cravings away effortlessly.",
+                        mood = NotificationMood.HYDRATION,
+                        avatarStage = lvlInfo.avatarStage,
                         includeWaterActions = true
                     )
                 }
             }
             "streak_gentle" -> {
-                // Duolingo smart rule: SILENT if flame is already lit today!
                 if (!litToday) {
+                    val titles = listOf(
+                        "👀 Your ${streak.coerceAtLeast(1)}d flame is waiting…",
+                        "⏳ Still time to keep Day ${camp?.currentDay ?: 1} alive!"
+                    )
                     NotificationHelper.showSafeReminder(
                         context, 404,
-                        "🔥 Your ${streak.coerceAtLeast(1)}-day flame is still unlit",
-                        "Complete 1 workout, log your PG meal, or check off a quick quest to lock in today (${tier.multiplier}x XP).",
-                        highPriority = false
+                        titles[daySeed % titles.size],
+                        "Check off 1 workout, PG meal, or quick quest before tonight (${tier.multiplier}x XP active).",
+                        mood = NotificationMood.GENTLE,
+                        avatarStage = lvlInfo.avatarStage
                     )
                 }
             }
             "streak_rescue" -> {
-                // Duolingo 9 PM Rescue Alert: SILENT if already lit!
                 if (!litToday) {
+                    val titles = listOf(
+                        "🔥 Don't let ${streak}d turn to zero!",
+                        "😮‍💨 3 hours left on your ${streak}d streak"
+                    )
                     NotificationHelper.showSafeReminder(
                         context, 405,
-                        "⚠️ Don't lose your ${streak}-day streak!",
-                        "Your flame expires at midnight. Open Arise for a 2-minute Minimum Viable rescue quest! (Shields left: $freezes/2)",
-                        highPriority = true
+                        titles[daySeed % titles.size],
+                        "Your flame expires at midnight. Open Arise for a 2-minute rescue quest! (Shields: $freezes/2)",
+                        mood = NotificationMood.RESCUE,
+                        avatarStage = lvlInfo.avatarStage
                     )
                 }
             }
             "streak_final" -> {
-                // Duolingo 11:15 PM Final Countdown: SILENT if already lit!
                 if (!litToday) {
-                    val shieldNote = if (freezes > 0) "A Streak Shield ($freezes/2) will protect you if you miss, or tap now to keep it lit!"
+                    val titles = listOf(
+                        "🚨 LAST CALL · 45 mins left!",
+                        "🆘 Save your ${streak}d flame before midnight"
+                    )
+                    val shieldNote = if (freezes > 0) "🛡 A Streak Shield ($freezes/2) saves you if you miss, or tap now to earn it clean!"
                     else "Zero shields left — 45 minutes to save your ${streak}-day streak!"
                     NotificationHelper.showSafeReminder(
                         context, 406,
-                        "🚨 45 mins left to save your flame!",
+                        titles[daySeed % titles.size],
                         shieldNote,
-                        highPriority = true
+                        mood = NotificationMood.FINAL_CALL,
+                        avatarStage = lvlInfo.avatarStage
                     )
                 }
             }

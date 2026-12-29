@@ -7,6 +7,8 @@ import com.arise.app.data.db.*
 import com.arise.app.data.remote.CoachBridgeClient
 import com.arise.app.domain.*
 import com.arise.app.health.HealthConnectManager
+import com.arise.app.notifications.AriseIconStyle
+import com.arise.app.notifications.DynamicIconManager
 import com.arise.app.notifications.NotificationHelper
 import com.arise.app.widget.AriseWidgetSync
 import com.arise.app.widget.StreakWidgetProvider
@@ -98,16 +100,42 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
     fun clearToast() { _statusToast.value = null }
     fun toggleMvdMode() { _mvdMode.value = !_mvdMode.value }
 
-    fun triggerTestStreakNotification() {
+    fun triggerTestStreakNotification(moodKey: String = "auto") {
         val c = campaign.value
+        val p = profile.value
         val lit = c?.streakLitTodayDateIso == todayIso
+        val daysInactive = RpgEngine.daysSinceLastActive(c?.lastActiveDateIso)
+        val lvl = RpgEngine.computeLevel(
+            c?.totalXp ?: 0,
+            c?.currentDay ?: 1,
+            c?.seasonNumber ?: 1,
+            p?.currentWeightKg ?: 76.7f,
+            daysInactive,
+            c?.overallStreak ?: 0
+        )
         NotificationHelper.sendTestStreakAlert(
             getApplication(),
             currentStreak = c?.overallStreak ?: 1,
             litToday = lit,
-            freezes = c?.streakFreezesAvailable ?: 1
+            freezes = c?.streakFreezesAvailable ?: 1,
+            moodKey = moodKey,
+            avatarStage = lvl.avatarStage
         )
-        _statusToast.value = "Test streak notification sent!"
+        _statusToast.value = "Test ${moodKey.uppercase()} notification sent!"
+    }
+
+    fun setDynamicIconMode(auto: Boolean, style: AriseIconStyle? = null) {
+        val ctx = getApplication<Application>()
+        if (auto) {
+            DynamicIconManager.setAutoEnabled(ctx, true)
+            viewModelScope.launch {
+                DynamicIconManager.syncIconForCurrentMood(ctx)
+                _statusToast.value = "Auto Dynamic App Icon ON (switches with your streak mood!)"
+            }
+        } else if (style != null) {
+            DynamicIconManager.applyStyle(ctx, style, markManual = true)
+            _statusToast.value = "App icon switched to ${style.emoji} ${style.label} (updates on home screen)"
+        }
     }
 
     fun rescheduleLocalAlarms() {

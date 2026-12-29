@@ -22,7 +22,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.arise.app.notifications.DynamicIconManager
 import com.arise.app.notifications.NotificationHelper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.arise.app.ui.ApexViewModel
 import com.arise.app.ui.components.Arise3DExerciseCatalog
 import com.arise.app.ui.screens.*
@@ -44,6 +48,14 @@ class MainActivity : ComponentActivity() {
             AriseTheme {
                 ApexRootApp()
             }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val appCtx = applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching { DynamicIconManager.syncIconForCurrentMood(appCtx) }
         }
     }
 }

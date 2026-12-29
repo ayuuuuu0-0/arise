@@ -9,6 +9,8 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,7 +31,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import com.arise.app.data.db.UserProfileEntity
+import com.arise.app.notifications.AriseIconStyle
+import com.arise.app.notifications.DynamicIconManager
 import com.arise.app.notifications.NotificationHelper
 import com.arise.app.ui.ApexViewModel
 import com.arise.app.ui.components.ApexSwitchRow
@@ -366,21 +372,107 @@ fun ProfileScreen(vm: ApexViewModel) {
         }
 
         item {
+            var autoIcon by remember { mutableStateOf(DynamicIconManager.isAutoEnabled(ctx)) }
+            var activeStyle by remember { mutableStateOf(DynamicIconManager.getActiveAliasStyle(ctx)) }
+            RpgHudFrame(accentColor = ApexColors.Gold) {
+                SystemTagPill("DUOLINGO-STYLE DYNAMIC APP ICON", ApexColors.Gold)
+                ApexSwitchRow(
+                    title = "Auto-Switch App Icon by Streak Mood",
+                    subtitle = "Obsidian (default) · Ignited 🔥 (lit) · Rescue 🚨 (after 6 PM unlit) · Apex Gold 🛡️ (Stage 3+)",
+                    checked = autoIcon,
+                    onCheckedChange = { enabled ->
+                        autoIcon = enabled
+                        vm.setDynamicIconMode(auto = enabled)
+                        if (enabled) activeStyle = DynamicIconManager.getActiveAliasStyle(ctx)
+                    },
+                    accentColor = ApexColors.Amber
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AriseIconStyle.entries.forEach { style ->
+                        val isSel = !autoIcon && activeStyle == style
+                        val grad = when (style) {
+                            AriseIconStyle.DEFAULT -> Brush.verticalGradient(listOf(Color(0xFF1E1B18), Color(0xFF0A0908)))
+                            AriseIconStyle.BLAZE -> Brush.verticalGradient(listOf(Color(0xFFFF6B00), Color(0xFF6B1900)))
+                            AriseIconStyle.URGENT -> Brush.verticalGradient(listOf(Color(0xFFE53935), Color(0xFF4A0A0A)))
+                            AriseIconStyle.SHIELD -> Brush.verticalGradient(listOf(Color(0xFFF0BC56), Color(0xFF5A3B09)))
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(ApexColors.Obsidian)
+                                .border(
+                                    width = if (isSel) 2.dp else 1.dp,
+                                    color = if (isSel) ApexColors.Amber else ApexColors.CardBorder,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .clickable {
+                                    autoIcon = false
+                                    activeStyle = style
+                                    vm.setDynamicIconMode(auto = false, style = style)
+                                }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(grad),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(style.emoji, fontSize = 18.sp)
+                            }
+                            Text(
+                                style.label,
+                                fontSize = 10.sp,
+                                fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                color = if (isSel) ApexColors.Amber else ApexColors.TextSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             RpgHudFrame(accentColor = ApexColors.Amber) {
-                SystemTagPill("SMART ALARMS · STREAK RESCUE", ApexColors.Amber)
+                SystemTagPill("SMART ALARMS · MOOD NOTIFICATIONS", ApexColors.Amber)
                 Text(
-                    "07:45 AM Launch · 11:30 AM & 4:00 PM Hydration (+250/+500ml buttons) · 6:00 / 9:00 / 11:15 PM Duolingo Streak Rescue (auto-silenced once flame is lit!). Zero private data ever shown.",
+                    "07:45 AM Launch · 11:30 AM & 4:00 PM Hydration (+250/+500ml) · 6:00 / 9:00 / 11:15 PM Duolingo Streak Rescue (auto-silenced once lit!). Rich avatar ring + emojis, zero private data exposed.",
                     fontSize = 12.sp,
                     color = ApexColors.TextSecondary,
                     lineHeight = 17.sp
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(
-                        onClick = { vm.triggerTestStreakNotification() },
+                        onClick = { vm.triggerTestStreakNotification("lit") },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Amber)
-                    ) { Text("Test Streak Alert", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                    ) { Text("🔥 Lit", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                    Button(
+                        onClick = { vm.triggerTestStreakNotification("rescue") },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Coral)
+                    ) { Text("🚨 Rescue", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                    Button(
+                        onClick = { vm.triggerTestStreakNotification("hydration") },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Gold)
+                    ) { Text("💧 Water", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { vm.rescheduleLocalAlarms() },
                         modifier = Modifier.weight(1f),
