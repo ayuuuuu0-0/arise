@@ -38,3 +38,8 @@ backend/   # Optional Node 22+ Personal Coaching Bridge + Remote MCP Server (10 
 cd android
 ./gradlew testDebugUnitTest assembleDebug
 ```
+
+## Open-Source Media Credits
+
+- 3D anatomical bodyweight exercise animations (`720×450`): [RomashkaHEHE/workout-motion-gifs](https://github.com/RomashkaHEHE/workout-motion-gifs) (CC0 Public Domain).
+- 3D gym equipment exercise animations: [myunusyesil/gym-exercise-animations](https://github.com/myunusyesil/gym-exercise-animations) (MIT / CC BY 4.0).

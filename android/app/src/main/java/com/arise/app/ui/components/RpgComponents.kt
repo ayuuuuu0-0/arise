@@ -425,14 +425,21 @@ fun ExerciseGifPlayer(
     }
 
     val assetUri = remember(exerciseId) { "file:///android_asset/exercise_gifs/$exerciseId.gif" }
+    val studioBg = remember(exerciseId) {
+        if (exerciseId in setOf("incline_db_press", "ohp_db", "lat_pulldown", "cable_row")) {
+            Color(0xFF5D5D5D) // Seamless neutral studio match for 3D gym machine renders
+        } else {
+            Color(0xFFFDFDFD) // Crisp Hevy/MuscleWiki anatomical white studio backdrop (zero blur, zero cropping!)
+        }
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(195.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(ApexColors.Obsidian)
-            .border(1.dp, ApexColors.CardBorder, RoundedCornerShape(12.dp))
+            .height(205.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(studioBg)
+            .border(1.dp, ApexColors.CardBorder, RoundedCornerShape(14.dp))
             .clickable { expanded = true }
     ) {
         AsyncImage(
@@ -442,22 +449,22 @@ fun ExerciseGifPlayer(
                 .build(),
             imageLoader = gifLoader,
             contentDescription = "$exerciseName animated form demo",
-            contentScale = ContentScale.Crop,
+            contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize()
         )
         Surface(
-            color = Color(0xCC171512),
+            color = Color(0xD912100E),
             shape = RoundedCornerShape(6.dp),
-            border = BorderStroke(1.dp, ApexColors.CardBorder),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
+            border = BorderStroke(1.dp, ApexColors.Amber.copy(alpha = 0.6f)),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
         ) {
             Text(
-                "TAP TO EXPAND",
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                "HD 3D · TAP TO EXPAND",
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                 fontFamily = FontFamily.Monospace,
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
-                color = ApexColors.TextSecondary
+                color = ApexColors.TextPrimary
             )
         }
     }
@@ -474,16 +481,16 @@ fun ExerciseGifPlayer(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(250.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(ApexColors.Obsidian)
-                            .border(1.dp, ApexColors.Amber.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .height(260.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(studioBg)
+                            .border(1.dp, ApexColors.Amber.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
                     ) {
                         AsyncImage(
                             model = ImageRequest.Builder(context).data(assetUri).build(),
                             imageLoader = gifLoader,
                             contentDescription = "$exerciseName enlarged GIF",
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
