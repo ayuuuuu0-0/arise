@@ -22,7 +22,8 @@ data class LevelUpBanner(
     val newLevel: Int,
     val rankTitle: String,
     val rewardUnlocked: String,
-    val reason: String
+    val reason: String,
+    val avatarStage: Int = 1
 )
 
 data class StreakLitBanner(
@@ -152,7 +153,12 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                 habit.copy(currentStreak = newStreak, bestStreak = maxOf(habit.bestStreak, newStreak))
             )
             if (newCompleted) {
-                awardXp(habit.xpReward, habit.category, "Quest: ${habit.title}")
+                val src = "Quest: ${habit.title}"
+                if (db.habitCampaignDao().countXpEventsForDateAndSource(todayIso, src) == 0) {
+                    awardXp(habit.xpReward, habit.category, src)
+                } else {
+                    AriseWidgetSync.refreshAll(getApplication())
+                }
             } else {
                 AriseWidgetSync.refreshAll(getApplication())
             }
@@ -299,9 +305,12 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                     return@onSuccess
                 }
                 var addedCount = 0
+                val recentCutoff = LocalDate.now().minusDays(1).toString()
                 for (item in imported) {
                     if (db.workoutDao().getRunByHealthConnectId(item.healthConnectId) != null) continue
-                    val xp = (50 + (item.distanceKm * 15).toInt()).coerceAtMost(140)
+                    // Only award live XP for today/yesterday runs; older historical imports log at 0 XP so they never flood levels!
+                    val isRecent = item.dateIso >= recentCutoff
+                    val xp = if (isRecent) (40 + (item.distanceKm * 12).toInt()).coerceAtMost(110) else 0
                     db.workoutDao().insertRunSession(
                         RunSessionEntity(
                             dateIso = item.dateIso,
@@ -319,7 +328,9 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                             healthConnectId = item.healthConnectId
                         )
                     )
-                    awardXp(xp, "endurance", "Samsung Health Run: ${"%.2f".format(item.distanceKm)} km")
+                    if (xp > 0) {
+                        awardXp(xp, "endurance", "Samsung Health Run: ${"%.2f".format(item.distanceKm)} km")
+                    }
                     addedCount++
                 }
                 _statusToast.value = if (addedCount > 0) {
@@ -428,14 +439,18 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                         dietPlanSlotId = slot.slotId
                     )
                 )
-                awardXp(15, "nutrition", "Diet Plan: ${slot.title}")
+                val dietSrc = "Diet Plan: ${slot.title}"
+                val firstToday = db.habitCampaignDao().countXpEventsForDateAndSource(todayIso, dietSrc) == 0
+                if (firstToday) {
+                    awardXp(15, "nutrition", dietSrc)
+                }
                 val prof = db.userProfileDao().getProfile()
                 val totalP = db.nutritionDao().getMealsForDate(todayIso).sumOf { it.proteinG }
                 val vegDays = prof?.vegDaysCsv?.split(",")?.mapNotNull { it.trim().toIntOrNull() }?.toSet() ?: setOf(2, 6)
                 if (prof != null && todayDow in vegDays && totalP >= prof.gradualProteinTargetG) {
                     unlockAchievement("ach_veg_master")
                 }
-                _statusToast.value = "Checked off ${slot.timeLabel} (+${slot.proteinG}g P · +15 XP)"
+                _statusToast.value = if (firstToday) "Checked off ${slot.timeLabel} (+${slot.proteinG}g P · +15 XP)" else "Checked off ${slot.timeLabel} (+${slot.proteinG}g P)"
             }
         }
     }
@@ -703,7 +718,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
         val tier = RpgEngine.streakTier(newStreak)
         val boostedDelta = (delta * tier.multiplier).roundToInt().coerceAtLeast(delta)
         val newXp = (cur.totalXp + boostedDelta).coerceAtLeast(0)
-        val levelInfo = RpgEngine.computeLevel(newXp)
+        val levelInfo = RpgEngine.computeLevel(newXp, cur.currentDay, cur.seasonNumber)
         // Rule: Level NEVER decreases
         val finalLevel = maxOf(cur.level, levelInfo.level)
 
@@ -763,7 +778,8 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                 newLevel = finalLevel,
                 rankTitle = levelInfo.rankTitle,
                 rewardUnlocked = levelInfo.rewardUnlocked,
-                reason = reason
+                reason = reason,
+                avatarStage = levelInfo.avatarStage
             )
         }
         if (newStreak >= 7) unlockAchievement("ach_7_day_streak")

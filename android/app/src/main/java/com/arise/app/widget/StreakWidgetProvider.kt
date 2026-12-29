@@ -53,7 +53,7 @@ class StreakWidgetProvider : AppWidgetProvider() {
             val streak = camp?.overallStreak ?: 0
             val litToday = camp?.streakLitTodayDateIso == today || db.habitCampaignDao().getStreakDay(today)?.status == "LIT"
             val freezes = camp?.streakFreezesAvailable ?: 1
-            val lvlInfo = RpgEngine.computeLevel(camp?.totalXp ?: 0)
+            val lvlInfo = RpgEngine.computeLevel(camp?.totalXp ?: 0, camp?.currentDay ?: 1, camp?.seasonNumber ?: 1)
             val tier = RpgEngine.streakTier(streak)
             val isEveningUrgent = !litToday && LocalTime.now().hour >= 18
 

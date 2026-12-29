@@ -143,11 +143,17 @@ object ApexSeeder {
         val existingProfile = db.userProfileDao().getProfile()
         if (existingProfile == null) {
             db.userProfileDao().upsert(UserProfileEntity())
-        } else if (existingProfile.dailyCalorieTarget == 2050) {
-            // Upgrade untouched initial default to consistent lean calorie deficit (~1800 kcal, 110g protein)
-            db.userProfileDao().upsert(
-                existingProfile.copy(dailyCalorieTarget = 1800, gradualProteinTargetG = 110)
-            )
+        } else {
+            var updatedProf = existingProfile
+            if (updatedProf.dailyCalorieTarget == 2050) {
+                updatedProf = updatedProf.copy(dailyCalorieTarget = 1800, gradualProteinTargetG = 110)
+            }
+            if (updatedProf.currentWeightKg == 78.0f) {
+                updatedProf = updatedProf.copy(currentWeightKg = 76.7f)
+            }
+            if (updatedProf != existingProfile) {
+                db.userProfileDao().upsert(updatedProf)
+            }
         }
         if (db.habitCampaignDao().getCampaign() == null) {
             db.habitCampaignDao().upsertCampaign(
@@ -230,7 +236,7 @@ object ApexSeeder {
         // Seed once using profile check
         if (db.workoutDao().getRecentSessions().isEmpty() && db.nutritionDao().getMealsForDate(today).isEmpty()) {
             val defaultMem = listOf(
-                CoachMemoryEntity(1, "goal", "Primary physique goal: Lean, athletic, visibly defined (~78kg -> ~70kg, 5'4.5\"). Avoid excessive bodybuilding volume.", today),
+                CoachMemoryEntity(1, "goal", "Primary physique goal: Lean, athletic, visibly defined (76.7kg -> ~70kg, 5'4.5\"). Avoid excessive bodybuilding volume.", today),
                 CoachMemoryEntity(2, "nutrition", "PG fixed weekly menu. Strictly vegetarian on Tuesday & Saturday. Office lunch (Salad + Curd) ~1:30 PM on office days.", today),
                 CoachMemoryEntity(3, "nutrition", "No whey currently. Ramp protein gradually to avoid digestive discomfort using eggs, chicken, soya chunks, paneer, curd, dal.", today),
                 CoachMemoryEntity(4, "training", "Returning after exam/travel break; calves & legs feel weaker. Use gradual re-entry 3x/wk full-body + progressive run/walk.", today),

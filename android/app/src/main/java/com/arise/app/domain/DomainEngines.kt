@@ -16,9 +16,11 @@ object RpgEngine {
         val xpNeededForNext: Int,
         val rankTitle: String,
         val rewardUnlocked: String,
-        val avatarStage: Int, // 1..4
+        val avatarStage: Int, // 1..4 (strictly gated by BOTH real Campaign Days AND Level!)
         val avatarStageLabel: String,
-        val nextEvolutionLevel: Int?
+        val nextEvolutionLevel: Int?,
+        val nextEvolutionDay: Int?,
+        val nextEvolutionText: String
     )
 
     private val rankTitles = listOf(
@@ -30,24 +32,55 @@ object RpgEngine {
     private val levelRewards = listOf(
         "Baseline Profile & 66-Day Campaign Unlocked",
         "Title: 'Consistent Starter' + Minimum Viable Day Mode",
-        "AVATAR EVOLUTION → Stage 2 (Rebuilding Frame) Unlocked!",
+        "Badge: 'Momentum Builder' + Weekly Recovery Trends",
         "Title: 'PG Macro Tactician' + Veg-Day Protein Mastery",
-        "Badge: 'Iron Discipline' + Weekly Deep Analytics",
-        "AVATAR EVOLUTION → Stage 3 (Lean Athletic Frame) Unlocked!",
+        "Stage 2 Level Requirement Met (Evolves @ Day 15!)",
+        "Badge: 'Iron Discipline' + Deep Analytics",
         "Title: 'Resilient Runner' + Deload Intelligence",
         "Title: 'Peak Operator' + High-Volume Strength Mode",
-        "AVATAR EVOLUTION → Stage 4 (Apex Sovereign) Unlocked!",
-        "Season 2+ Infinite Mastery + Custom Prestige Title"
+        "Title: 'Vanguard' + Custom Prestige Crest",
+        "Season 2+ Infinite Mastery + Apex Sovereign Path"
     )
 
-    fun avatarStageForLevel(level: Int): Triple<Int, String, Int?> = when {
-        level <= 2 -> Triple(1, "Stage 1 · Starting Frame (~78 kg)", 3)
-        level <= 5 -> Triple(2, "Stage 2 · Rebuilding Frame", 6)
-        level <= 8 -> Triple(3, "Stage 3 · Lean Athletic", 9)
-        else -> Triple(4, "Stage 4 · Apex Sovereign", null)
+    /**
+     * Gradual, realistic body transformation gate:
+     * Requires BOTH real campaign days elapsed AND Level so your avatar never jumps
+     * from starter to fit in a single day of logging!
+     * - Stage 1: Days 1–14 (Starting Frame)
+     * - Stage 2: Day 15+ AND Level 5+ (Rebuilding Frame)
+     * - Stage 3: Day 38+ AND Level 12+ (Lean Athletic)
+     * - Stage 4: Day 60+ AND Level 20+ (Apex Sovereign)
+     */
+    fun avatarStageForProgress(
+        level: Int,
+        campaignDay: Int = 1,
+        seasonNumber: Int = 1,
+        currentWeightKg: Float = 76.7f
+    ): AvatarStageInfo {
+        val totalDays = ((seasonNumber - 1).coerceAtLeast(0) * 66) + campaignDay.coerceAtLeast(1)
+        val wtStr = "%.1f kg".format(currentWeightKg)
+        return when {
+            totalDays >= 60 && level >= 20 -> AvatarStageInfo(4, "Stage 4 · Apex Sovereign", null, null, "MAX FORM")
+            totalDays >= 38 && level >= 12 -> AvatarStageInfo(3, "Stage 3 · Lean Athletic", 20, 60, "Day 60 & LVL 20")
+            totalDays >= 15 && level >= 5 -> AvatarStageInfo(2, "Stage 2 · Rebuilding Frame", 12, 38, "Day 38 & LVL 12")
+            else -> AvatarStageInfo(1, "Stage 1 · Starting Frame ($wtStr)", 5, 15, "Day 15 & LVL 5")
+        }
     }
 
-    fun computeLevel(totalXp: Int): LevelInfo {
+    data class AvatarStageInfo(
+        val stage: Int,
+        val label: String,
+        val nextLevel: Int?,
+        val nextDay: Int?,
+        val nextText: String
+    )
+
+    fun computeLevel(
+        totalXp: Int,
+        campaignDay: Int = 1,
+        seasonNumber: Int = 1,
+        currentWeightKg: Float = 76.7f
+    ): LevelInfo {
         var lvl = 1
         var remaining = totalXp.coerceAtLeast(0)
         while (true) {
@@ -58,13 +91,13 @@ object RpgEngine {
             } else {
                 val rank = rankTitles[((lvl - 1) / 2).coerceAtMost(rankTitles.lastIndex)]
                 val reward = levelRewards[(lvl - 1).coerceAtMost(levelRewards.lastIndex)]
-                val (stage, stageLabel, nextEvo) = avatarStageForLevel(lvl)
-                return LevelInfo(lvl, remaining, needed, rank, reward, stage, stageLabel, nextEvo)
+                val evo = avatarStageForProgress(lvl, campaignDay, seasonNumber, currentWeightKg)
+                return LevelInfo(lvl, remaining, needed, rank, reward, evo.stage, evo.label, evo.nextLevel, evo.nextDay, evo.nextText)
             }
         }
     }
 
-    fun xpForLevel(level: Int): Int = (120.0 * level.toDouble().pow(1.35)).roundToInt()
+    fun xpForLevel(level: Int): Int = (250.0 * level.toDouble().pow(1.28)).roundToInt()
 
     fun campaignStageForDay(day: Int, season: Int): Pair<String, String> {
         if (season > 1 || day > 66) {

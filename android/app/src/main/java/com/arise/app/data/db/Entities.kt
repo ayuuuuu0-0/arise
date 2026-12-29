@@ -9,7 +9,7 @@ data class UserProfileEntity(
     val displayName: String = "Challenger",
     val age: Int = 25,
     val heightCm: Int = 164, // ~5'4.5"
-    val currentWeightKg: Float = 78.0f,
+    val currentWeightKg: Float = 76.7f,
     val targetWeightKg: Float = 70.0f,
     val primaryGoal: String = "Lean Athletic & Defined",
     val gymConfirmed: Boolean = false, // Cult Elite planned Dec 31, 2026 — user confirms!

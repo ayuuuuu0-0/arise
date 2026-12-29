@@ -62,7 +62,7 @@ fun TodayScreen(
 
     val prof = profile ?: UserProfileEntity()
     val camp = campaign ?: CampaignStateEntity(startDateIso = LocalDate.now().toString())
-    val levelInfo = RpgEngine.computeLevel(camp.totalXp)
+    val levelInfo = RpgEngine.computeLevel(camp.totalXp, camp.currentDay, camp.seasonNumber, prof.currentWeightKg)
     val (stageTitle, _) = RpgEngine.campaignStageForDay(camp.currentDay, camp.seasonNumber)
 
     val dow = LocalDate.now().dayOfWeek.value
@@ -308,7 +308,7 @@ fun TodayScreen(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("${levelInfo.currentLevelXp}/${levelInfo.xpNeededForNext} XP", fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ApexColors.Amber)
                             Text(
-                                levelInfo.nextEvolutionLevel?.let { "Evolves @ LVL $it" } ?: "MAX FORM",
+                                if (levelInfo.nextEvolutionDay != null) "Next: ${levelInfo.nextEvolutionText}" else "MAX FORM",
                                 fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ApexColors.Emerald
                             )
                         }
@@ -620,14 +620,16 @@ fun TodayScreen(
 
 @Composable
 fun CharacterScreen(vm: ApexViewModel) {
+    val profile by vm.profile.collectAsState()
     val campaign by vm.campaign.collectAsState()
     val achievements by vm.achievements.collectAsState()
     val ledger by vm.xpLedger.collectAsState()
     val sessions by vm.recentSessions.collectAsState()
     val checkIns by vm.checkIns.collectAsState()
 
+    val prof = profile ?: UserProfileEntity()
     val camp = campaign ?: CampaignStateEntity(startDateIso = LocalDate.now().toString())
-    val levelInfo = RpgEngine.computeLevel(camp.totalXp)
+    val levelInfo = RpgEngine.computeLevel(camp.totalXp, camp.currentDay, camp.seasonNumber, prof.currentWeightKg)
     var previewStage by remember(levelInfo.avatarStage) { mutableIntStateOf(levelInfo.avatarStage) }
 
     val stages = listOf(
@@ -680,17 +682,18 @@ fun CharacterScreen(vm: ApexViewModel) {
                         Column {
                             Text(
                                 when (previewStage) {
-                                    1 -> "Stage 1 · Starting Point (Day 1 · ~78 kg)"
-                                    2 -> "Stage 2 · Rebuilding Frame (Unlocks LVL 3)"
-                                    3 -> "Stage 3 · Lean Athletic (Unlocks LVL 6)"
-                                    else -> "Stage 4 · Apex Sovereign (Unlocks LVL 9)"
+                                    1 -> "Stage 1 · Starting Point (Days 1–14 · ${"%.1f".format(prof.currentWeightKg)} kg)"
+                                    2 -> "Stage 2 · Rebuilding Frame (Day 15+ & LVL 5+)"
+                                    3 -> "Stage 3 · Lean Athletic (Day 38+ & LVL 12+)"
+                                    else -> "Stage 4 · Apex Sovereign (Day 60+ & LVL 20+)"
                                 },
                                 fontWeight = FontWeight.ExtraBold,
                                 color = if (unlocked) ApexColors.Amber else ApexColors.TextSecondary,
                                 fontSize = 14.sp
                             )
                             Text(
-                                if (unlocked) "UNLOCKED · Active Form" else "LOCKED PREVIEW · Keep completing quests & workouts to evolve!",
+                                if (unlocked) "UNLOCKED · Active Form (Day ${camp.currentDay} · LVL ${levelInfo.level})"
+                                else "LOCKED · Real transformation takes time (Currently Day ${camp.currentDay}, LVL ${levelInfo.level})",
                                 fontSize = 11.sp,
                                 color = if (unlocked) ApexColors.Emerald else ApexColors.TextMuted
                             )
@@ -803,7 +806,6 @@ fun CharacterScreen(vm: ApexViewModel) {
 
 @Composable
 fun LevelUpCelebrationDialog(banner: LevelUpBanner, onDismiss: () -> Unit) {
-    val (stage, _, _) = RpgEngine.avatarStageForLevel(banner.newLevel)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ApexColors.CardDark,
@@ -811,8 +813,8 @@ fun LevelUpCelebrationDialog(banner: LevelUpBanner, onDismiss: () -> Unit) {
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Image(
-                    painter = painterResource(avatarDrawableForStage(stage)),
-                    contentDescription = "Avatar Stage $stage",
+                    painter = painterResource(avatarDrawableForStage(banner.avatarStage)),
+                    contentDescription = "Avatar Stage ${banner.avatarStage}",
                     contentScale = ContentScale.Crop,
                     alignment = Alignment.TopCenter,
                     modifier = Modifier.size(150.dp).clip(RoundedCornerShape(14.dp)).border(2.dp, ApexColors.Amber, RoundedCornerShape(14.dp))

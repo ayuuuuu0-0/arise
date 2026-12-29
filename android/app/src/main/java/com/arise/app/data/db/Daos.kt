@@ -192,6 +192,9 @@ interface HabitCampaignDao {
     @Insert
     suspend fun insertXpEvent(event: XpLedgerEntity)
 
+    @Query("SELECT COUNT(*) FROM xp_ledger WHERE dateIso = :dateIso AND source LIKE :sourcePrefix || '%'")
+    suspend fun countXpEventsForDateAndSource(dateIso: String, sourcePrefix: String): Int
+
     @Query("SELECT * FROM xp_ledger ORDER BY id DESC LIMIT 30")
     fun observeXpLedger(): Flow<List<XpLedgerEntity>>
 

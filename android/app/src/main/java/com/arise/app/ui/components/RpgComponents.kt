@@ -429,7 +429,7 @@ fun ExerciseGifPlayer(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(150.dp)
+            .height(195.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(ApexColors.Obsidian)
             .border(1.dp, ApexColors.CardBorder, RoundedCornerShape(12.dp))
@@ -442,7 +442,7 @@ fun ExerciseGifPlayer(
                 .build(),
             imageLoader = gifLoader,
             contentDescription = "$exerciseName animated form demo",
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
         Surface(
@@ -474,7 +474,7 @@ fun ExerciseGifPlayer(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(210.dp)
+                            .height(250.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(ApexColors.Obsidian)
                             .border(1.dp, ApexColors.Amber.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
@@ -483,7 +483,7 @@ fun ExerciseGifPlayer(
                             model = ImageRequest.Builder(context).data(assetUri).build(),
                             imageLoader = gifLoader,
                             contentDescription = "$exerciseName enlarged GIF",
-                            contentScale = ContentScale.Fit,
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
                     }

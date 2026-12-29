@@ -86,7 +86,7 @@ class CharacterSmallWidgetProvider : AppWidgetProvider() {
             val xp = camp?.totalXp ?: 0
             val streak = camp?.overallStreak ?: 0
             val lit = camp?.streakLitTodayDateIso == today || db.habitCampaignDao().getStreakDay(today)?.status == "LIT"
-            val lvl = RpgEngine.computeLevel(xp)
+            val lvl = RpgEngine.computeLevel(xp, camp?.currentDay ?: 1, camp?.seasonNumber ?: 1)
             val xpPct = ((lvl.currentLevelXp.toFloat() / lvl.xpNeededForNext.coerceAtLeast(1)) * 100f).toInt().coerceIn(4, 100)
             val dayStr = if ((camp?.seasonNumber ?: 1) == 1) "D${camp?.currentDay ?: 1}/66" else "S${camp?.seasonNumber}·D${camp?.currentDay}"
             val openPi = AriseWidgetSync.openAppPendingIntent(context, 401)
@@ -138,7 +138,7 @@ class JourneyWidgetProvider : AppWidgetProvider() {
             val day = camp?.currentDay ?: 1
             val season = camp?.seasonNumber ?: 1
             val streak = camp?.overallStreak ?: 0
-            val lvl = RpgEngine.computeLevel(camp?.totalXp ?: 0)
+            val lvl = RpgEngine.computeLevel(camp?.totalXp ?: 0, day, season)
             val (stageTitle, _) = RpgEngine.campaignStageForDay(day, season)
             val habits = db.habitCampaignDao().getActiveHabitsList()
             val doneIds = db.habitCampaignDao().getHabitLogsForDateList(today).filter { it.completed }.map { it.habitId }.toSet()

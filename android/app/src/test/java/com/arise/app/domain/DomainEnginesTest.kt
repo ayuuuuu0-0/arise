@@ -38,11 +38,19 @@ class DomainEnginesTest {
     }
 
     @Test
-    fun avatarEvolvesAcrossFourStagesAsUserLevelsUp() {
-        assertEquals(1, RpgEngine.avatarStageForLevel(1).first)
-        assertEquals(2, RpgEngine.avatarStageForLevel(3).first)
-        assertEquals(3, RpgEngine.avatarStageForLevel(6).first)
-        assertEquals(4, RpgEngine.avatarStageForLevel(9).first)
+    fun avatarEvolvesGraduallyOnlyWhenBothDaysAndLevelAreMet() {
+        // Anti-BS rule: Even at Level 15 on Day 1, avatar MUST stay Stage 1!
+        assertEquals(1, RpgEngine.avatarStageForProgress(level = 15, campaignDay = 1).stage)
+        assertEquals(1, RpgEngine.avatarStageForProgress(level = 10, campaignDay = 14).stage)
+        // Unlocks Stage 2 only once BOTH Day 15+ AND Level 5+ are reached
+        assertEquals(1, RpgEngine.avatarStageForProgress(level = 4, campaignDay = 15).stage)
+        assertEquals(2, RpgEngine.avatarStageForProgress(level = 5, campaignDay = 15).stage)
+        // Unlocks Stage 3 at Day 38+ & Level 12+
+        assertEquals(2, RpgEngine.avatarStageForProgress(level = 15, campaignDay = 30).stage)
+        assertEquals(3, RpgEngine.avatarStageForProgress(level = 12, campaignDay = 38).stage)
+        // Unlocks Stage 4 at Day 60+ & Level 20+
+        assertEquals(3, RpgEngine.avatarStageForProgress(level = 25, campaignDay = 55).stage)
+        assertEquals(4, RpgEngine.avatarStageForProgress(level = 20, campaignDay = 60).stage)
     }
 
     @Test
