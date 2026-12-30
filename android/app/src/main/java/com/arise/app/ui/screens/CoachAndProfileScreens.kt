@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
@@ -28,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -203,8 +206,8 @@ fun CoachScreen(vm: ApexViewModel) {
                 }
             }
 
-            // Sleek pill input bar
-            Surface(color = ApexColors.SurfaceDark, tonalElevation = 4.dp) {
+            // Sleek pill input bar (lifts cleanly above keyboard via imePadding)
+            Surface(color = ApexColors.SurfaceDark, tonalElevation = 4.dp, modifier = Modifier.imePadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -216,6 +219,7 @@ fun CoachScreen(vm: ApexViewModel) {
                         placeholder = { Text("Ask your coach...", fontSize = 13.sp) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         shape = RoundedCornerShape(24.dp)
                     )
                     FilledIconButton(
@@ -307,9 +311,33 @@ fun ProfileScreen(vm: ApexViewModel) {
                     onCheckedChange = { c -> vm.updateProfile { it.copy(hasWheyProtein = c) } }
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = weightStr, onValueChange = { weightStr = it }, label = { Text("Weight kg") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp))
-                    OutlinedTextField(value = proteinStr, onValueChange = { proteinStr = it }, label = { Text("Protein g") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp))
-                    OutlinedTextField(value = kcalStr, onValueChange = { kcalStr = it }, label = { Text("Kcal") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(
+                        value = weightStr,
+                        onValueChange = { weightStr = it },
+                        label = { Text("Weight kg") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    OutlinedTextField(
+                        value = proteinStr,
+                        onValueChange = { proteinStr = it },
+                        label = { Text("Protein g") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    OutlinedTextField(
+                        value = kcalStr,
+                        onValueChange = { kcalStr = it },
+                        label = { Text("Kcal") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp)
+                    )
                 }
                 Button(
                     onClick = {

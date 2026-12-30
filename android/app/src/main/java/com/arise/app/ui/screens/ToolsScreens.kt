@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Process
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -19,17 +20,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.health.connect.client.PermissionController
@@ -51,8 +58,21 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
-    var activeTool by remember(initialSubTool) { mutableStateOf(initialSubTool) }
+fun ToolsHubScreen(
+    vm: ApexViewModel,
+    initialSubTool: String = "hub",
+    onSubToolChanged: (String) -> Unit = {}
+) {
+    var activeTool by rememberSaveable(initialSubTool) { mutableStateOf(initialSubTool) }
+    val setTool: (String) -> Unit = { next ->
+        activeTool = next
+        onSubToolChanged(next)
+    }
+
+    // Platform-native Android Back: step back to Tools Hub instead of exiting the app!
+    BackHandler(enabled = activeTool != "hub") {
+        setTool("hub")
+    }
 
     Column(Modifier.fillMaxSize().background(ApexColors.Obsidian)) {
         if (activeTool != "hub") {
@@ -60,7 +80,7 @@ fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
                 Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = { activeTool = "hub" }) {
+                IconButton(onClick = { setTool("hub") }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = ApexColors.Amber)
                 }
                 Text(
@@ -104,7 +124,7 @@ fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
                             title = "Workout Engine",
                             subtitle = "Beat Monday chest rush · Live 360° 3D anatomical demos & DB set save",
                             compact = true,
-                            onClick = { activeTool = "workout" }
+                            onClick = { setTool("workout") }
                         )
                     }
                     item {
@@ -115,7 +135,7 @@ fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
                             title = "Indian PG Nutrition Engine",
                             subtitle = "Keeps useful PG meals, skips oil-bombs · 110g+ protein deficit",
                             compact = true,
-                            onClick = { activeTool = "nutrition" }
+                            onClick = { setTool("nutrition") }
                         )
                     }
                     item {
@@ -126,17 +146,17 @@ fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
                             title = "Non-Gym Running & Sync",
                             subtitle = "Tue/Thu optional run/walk · Syncs HR, distance & pace via Health Connect",
                             compact = true,
-                            onClick = { activeTool = "running" }
+                            onClick = { setTool("running") }
                         )
                     }
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            RpgHudFrame(accentColor = ApexColors.Gold, modifier = Modifier.weight(1f).clickable { activeTool = "water" }) {
+                            RpgHudFrame(accentColor = ApexColors.Gold, modifier = Modifier.weight(1f).clickable { setTool("water") }) {
                                 Text("HYDRATION", style = MaterialTheme.typography.labelMedium, color = ApexColors.Gold)
                                 Text("Water Tracker", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = ApexColors.TextPrimary)
                                 Text("Log & +250ml widget", fontSize = 11.sp, color = ApexColors.TextMuted)
                             }
-                            RpgHudFrame(accentColor = ApexColors.Amber, modifier = Modifier.weight(1f).clickable { activeTool = "widgets" }) {
+                            RpgHudFrame(accentColor = ApexColors.Amber, modifier = Modifier.weight(1f).clickable { setTool("widgets") }) {
                                 Text("5 WIDGETS", style = MaterialTheme.typography.labelMedium, color = ApexColors.Amber)
                                 Text("Widget Gallery", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = ApexColors.TextPrimary)
                                 Text("Pin Life Reset-style", fontSize = 11.sp, color = ApexColors.TextMuted)
@@ -151,17 +171,17 @@ fun ToolsHubScreen(vm: ApexViewModel, initialSubTool: String = "hub") {
                             title = "Focus Lock",
                             subtitle = "Pomodoro timer + transparent UsageStats distraction lock",
                             compact = true,
-                            onClick = { activeTool = "focus" }
+                            onClick = { setTool("focus") }
                         )
                     }
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            RpgHudFrame(accentColor = ApexColors.Violet, modifier = Modifier.weight(1f).clickable { activeTool = "abstinence" }) {
+                            RpgHudFrame(accentColor = ApexColors.Violet, modifier = Modifier.weight(1f).clickable { setTool("abstinence") }) {
                                 Text("PRIVATE VAULT", style = MaterialTheme.typography.labelMedium, color = ApexColors.Violet)
                                 Text("Discipline & Urges", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = ApexColors.TextPrimary)
                                 Text("100% On-device", fontSize = 11.sp, color = ApexColors.TextMuted)
                             }
-                            RpgHudFrame(accentColor = ApexColors.Amber, modifier = Modifier.weight(1f).clickable { activeTool = "checkin" }) {
+                            RpgHudFrame(accentColor = ApexColors.Amber, modifier = Modifier.weight(1f).clickable { setTool("checkin") }) {
                                 Text("DAILY REVIEW", style = MaterialTheme.typography.labelMedium, color = ApexColors.Amber)
                                 Text("Weight & Sleep", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = ApexColors.TextPrimary)
                                 Text("Log + Reflection", fontSize = 11.sp, color = ApexColors.TextMuted)
@@ -195,7 +215,8 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
             if (next >= 0) next else 0
         }
     }
-    var selectedIdx by remember(modeTemplates, todayDow) { mutableIntStateOf(defaultTodayIdx) }
+    val haptics = LocalHapticFeedback.current
+    var selectedIdx by rememberSaveable(modeTemplates.size, todayDow) { mutableIntStateOf(defaultTodayIdx) }
     val selectedTemplate = modeTemplates.getOrNull(selectedIdx)
     val templateActiveSets = selectedTemplate?.let { tmpl -> allActiveSets.filter { it.templateId == tmpl.id } } ?: emptyList()
 
@@ -215,7 +236,7 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
     }
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
@@ -292,13 +313,30 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
                     Text("Target: ${target.rationale}", fontSize = 12.sp, color = if (target.deloadSuggested) ApexColors.Coral else ApexColors.Gold)
                     Text(ex.instructions, fontSize = 11.sp, color = ApexColors.TextSecondary)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(value = weightStr, onValueChange = { weightStr = it }, label = { Text("kg") }, modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(10.dp))
-                        OutlinedTextField(value = repsStr, onValueChange = { repsStr = it }, label = { Text("reps") }, modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(10.dp))
+                        OutlinedTextField(
+                            value = weightStr,
+                            onValueChange = { weightStr = it },
+                            label = { Text("kg") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        OutlinedTextField(
+                            value = repsStr,
+                            onValueChange = { repsStr = it },
+                            label = { Text("reps") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            shape = RoundedCornerShape(10.dp)
+                        )
                         Button(
                             onClick = {
                                 val tmplId = selectedTemplate?.id ?: return@Button
                                 val w = weightStr.toFloatOrNull() ?: 0f
                                 val r = repsStr.toIntOrNull() ?: ex.repRangeMin
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 vm.addActiveWorkoutSet(tmplId, ex, w, r, rpeInput)
                                 restSecondsLeft = ex.restSeconds
                             },
@@ -530,12 +568,12 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                     accentColor = ApexColors.Bone
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = distStr, onValueChange = { distStr = it }, label = { Text("Distance (km)") }, modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(10.dp))
-                    OutlinedTextField(value = durStr, onValueChange = { durStr = it }, label = { Text("Time (min)") }, modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(value = distStr, onValueChange = { distStr = it }, label = { Text("Distance (km)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(value = durStr, onValueChange = { durStr = it }, label = { Text("Time (min)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = avgHrStr, onValueChange = { avgHrStr = it }, label = { Text("Avg HR (bpm)") }, placeholder = { Text("e.g. 146") }, modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(10.dp))
-                    OutlinedTextField(value = maxHrStr, onValueChange = { maxHrStr = it }, label = { Text("Max HR (bpm)") }, placeholder = { Text("e.g. 168") }, modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(value = avgHrStr, onValueChange = { avgHrStr = it }, label = { Text("Avg HR (bpm)") }, placeholder = { Text("e.g. 146") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(value = maxHrStr, onValueChange = { maxHrStr = it }, label = { Text("Max HR (bpm)") }, placeholder = { Text("e.g. 168") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), shape = RoundedCornerShape(10.dp))
                 }
                 ApexSliderRow("Perceived Effort", "${effort.toInt()}/10", effort, 1f..10f, { effort = it }, ApexColors.Amber)
                 ApexSliderRow("Calf Discomfort (≥7 triggers pause)", "${calf.toInt()}/10", calf, 0f..10f, { calf = it }, if (calf >= 7f) ApexColors.Coral else ApexColors.Emerald)
@@ -586,6 +624,7 @@ private fun RunningToolScreen(vm: ApexViewModel) {
 @Composable
 private fun WaterToolScreen(vm: ApexViewModel) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val profile by vm.profile.collectAsState()
     val todayWaterMl by vm.todayWaterMl.collectAsState()
     val waterLogs by vm.todayWaterLogs.collectAsState()
@@ -626,19 +665,28 @@ private fun WaterToolScreen(vm: ApexViewModel) {
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = { vm.addWater(250) },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            vm.addWater(250)
+                        },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Amber)
                     ) { Text("+250 ml", color = ApexColors.Obsidian, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp) }
                     Button(
-                        onClick = { vm.addWater(500) },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            vm.addWater(500)
+                        },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Gold)
                     ) { Text("+500 ml", color = ApexColors.Obsidian, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp) }
                     OutlinedButton(
-                        onClick = { vm.addWater(750) },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            vm.addWater(750)
+                        },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, ApexColors.Bone.copy(alpha = 0.6f))
@@ -963,9 +1011,9 @@ private fun NutritionToolScreen(vm: ApexViewModel) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("One outside meal does not ruin progress. Log honestly and resume normal meals.", fontSize = 12.sp, color = ApexColors.TextSecondary)
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Meal name") })
-                    OutlinedTextField(value = kcal, onValueChange = { kcal = it }, label = { Text("Estimated kcal") })
-                    OutlinedTextField(value = prot, onValueChange = { prot = it }, label = { Text("Estimated protein (g)") })
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Meal name") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+                    OutlinedTextField(value = kcal, onValueChange = { kcal = it }, label = { Text("Estimated kcal") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next))
+                    OutlinedTextField(value = prot, onValueChange = { prot = it }, label = { Text("Estimated protein (g)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done))
                 }
             },
             confirmButton = {
@@ -1204,12 +1252,12 @@ private fun CheckInToolScreen(vm: ApexViewModel) {
         item {
             RpgHudFrame(accentColor = ApexColors.Amber) {
                 SystemTagPill("EVENING CHECK-IN & METRICS", ApexColors.Amber)
-                OutlinedTextField(value = weight, onValueChange = { weight = it }, label = { Text("Morning Weight (kg)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp))
+                OutlinedTextField(value = weight, onValueChange = { weight = it }, label = { Text("Morning Weight (kg)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = sleep, onValueChange = { sleep = it }, label = { Text("Sleep (hrs)") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp))
-                    OutlinedTextField(value = steps, onValueChange = { steps = it }, label = { Text("Steps") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(value = sleep, onValueChange = { sleep = it }, label = { Text("Sleep (hrs)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(value = steps, onValueChange = { steps = it }, label = { Text("Steps") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
                 }
-                OutlinedTextField(value = water, onValueChange = { water = it }, label = { Text("Water (L)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp))
+                OutlinedTextField(value = water, onValueChange = { water = it }, label = { Text("Water (L)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), shape = RoundedCornerShape(10.dp))
                 ApexSliderRow("Calf / Lower-leg Discomfort", "${calf.toInt()}/10", calf, 0f..10f, { calf = it }, if (calf >= 6f) ApexColors.Coral else ApexColors.Emerald)
                 OutlinedTextField(value = reflection, onValueChange = { reflection = it }, label = { Text("Daily Reflection & Tomorrow's Priority") }, modifier = Modifier.fillMaxWidth(), minLines = 3, shape = RoundedCornerShape(10.dp))
                 Button(

@@ -22,8 +22,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,7 +109,8 @@ fun SystemTagPill(text: String, color: Color = ApexColors.Amber) {
 }
 
 /**
- * Sleek circular RPG Check button (replaces clunky default Material Checkboxes).
+ * Sleek circular RPG Check button with full 48x48dp Material 3 touch target,
+ * TalkBack Checkbox semantics, and tactile haptic snap.
  */
 @Composable
 fun ApexCheckCircle(
@@ -112,17 +118,28 @@ fun ApexCheckCircle(
     onToggle: () -> Unit,
     accentColor: Color = ApexColors.Emerald
 ) {
+    val haptics = LocalHapticFeedback.current
     Box(
         modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
-            .background(if (checked) accentColor else Color(0xFF14120F))
-            .border(1.5.dp, if (checked) accentColor else ApexColors.CardBorder, CircleShape)
-            .clickable(onClick = onToggle),
+            .size(48.dp)
+            .semantics { stateDescription = if (checked) "Completed" else "Not completed" }
+            .clickable(role = Role.Checkbox) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggle()
+            },
         contentAlignment = Alignment.Center
     ) {
-        if (checked) {
-            Icon(Icons.Default.Check, "Done", tint = ApexColors.Obsidian, modifier = Modifier.size(16.dp))
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(if (checked) accentColor else Color(0xFF14120F))
+                .border(1.5.dp, if (checked) accentColor else ApexColors.CardBorder, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checked) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = ApexColors.Obsidian, modifier = Modifier.size(16.dp))
+            }
         }
     }
 }

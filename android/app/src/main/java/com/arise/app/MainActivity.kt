@@ -1,16 +1,19 @@
 package com.arise.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
@@ -42,13 +45,25 @@ private enum class ApexTab(val label: String, val icon: ImageVector) {
 }
 
 class MainActivity : ComponentActivity() {
+    private var pendingDeepLinkTool = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingDeepLinkTool.value = intent?.getStringExtra(NotificationHelper.EXTRA_OPEN_TOOL)
         setContent {
             AriseTheme {
-                ApexRootApp()
+                ApexRootApp(
+                    deepLinkTool = pendingDeepLinkTool.value,
+                    onDeepLinkConsumed = { pendingDeepLinkTool.value = null }
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingDeepLinkTool.value = intent.getStringExtra(NotificationHelper.EXTRA_OPEN_TOOL)
     }
 
     override fun onStop() {
@@ -61,14 +76,42 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ApexRootApp(vm: ApexViewModel = viewModel()) {
+fun ApexRootApp(
+    vm: ApexViewModel = viewModel(),
+    deepLinkTool: String? = null,
+    onDeepLinkConsumed: () -> Unit = {}
+) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableStateOf(ApexTab.TODAY) }
-    var activeToolKey by remember { mutableStateOf("hub") }
+    var selectedTabName by rememberSaveable { mutableStateOf(ApexTab.TODAY.name) }
+    val selectedTab = remember(selectedTabName) {
+        ApexTab.entries.firstOrNull { it.name == selectedTabName } ?: ApexTab.TODAY
+    }
+    var activeToolKey by rememberSaveable { mutableStateOf("hub") }
     val levelUpBanner by vm.levelUpBanner.collectAsState()
     val streakLitBanner by vm.streakLitBanner.collectAsState()
     val statusToast by vm.statusToast.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(deepLinkTool) {
+        if (!deepLinkTool.isNullOrBlank()) {
+            when (deepLinkTool) {
+                "today" -> selectedTabName = ApexTab.TODAY.name
+                "character" -> selectedTabName = ApexTab.CHARACTER.name
+                "coach" -> selectedTabName = ApexTab.COACH.name
+                "profile" -> selectedTabName = ApexTab.PROFILE.name
+                else -> {
+                    activeToolKey = deepLinkTool
+                    selectedTabName = ApexTab.TOOLS.name
+                }
+            }
+            onDeepLinkConsumed()
+        }
+    }
+
+    // Platform-native Android Back: return to Today from other top-level tabs before exiting
+    BackHandler(enabled = selectedTab != ApexTab.TODAY && !(selectedTab == ApexTab.TOOLS && activeToolKey != "hub")) {
+        selectedTabName = ApexTab.TODAY.name
+    }
 
     // Request Android 13+ POST_NOTIFICATIONS runtime permission cleanly on first launch
     val notifPermLauncher = rememberLauncherForActivityResult(
@@ -106,9 +149,9 @@ fun ApexRootApp(vm: ApexViewModel = viewModel()) {
                             selected = selectedTab == tab,
                             onClick = {
                                 if (tab == ApexTab.TOOLS && selectedTab == ApexTab.TOOLS) activeToolKey = "hub"
-                                selectedTab = tab
+                                selectedTabName = tab.name
                             },
-                            icon = { Icon(tab.icon, tab.label) },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
                             label = { Text(tab.label, fontSize = 11.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = ApexColors.Amber,
@@ -127,10 +170,14 @@ fun ApexRootApp(vm: ApexViewModel = viewModel()) {
             when (selectedTab) {
                 ApexTab.TODAY -> TodayScreen(vm) { tool ->
                     activeToolKey = tool
-                    selectedTab = ApexTab.TOOLS
+                    selectedTabName = ApexTab.TOOLS.name
                 }
                 ApexTab.CHARACTER -> CharacterScreen(vm)
-                ApexTab.TOOLS -> ToolsHubScreen(vm, initialSubTool = activeToolKey)
+                ApexTab.TOOLS -> ToolsHubScreen(
+                    vm = vm,
+                    initialSubTool = activeToolKey,
+                    onSubToolChanged = { activeToolKey = it }
+                )
                 ApexTab.COACH -> CoachScreen(vm)
                 ApexTab.PROFILE -> ProfileScreen(vm)
             }

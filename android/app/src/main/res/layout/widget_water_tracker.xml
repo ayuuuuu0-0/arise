@@ -92,6 +92,7 @@
         android:layout_marginTop="6dp"
         android:layout_marginBottom="10dp"
         android:layout_weight="1"
+        android:contentDescription="Hydration progress bar"
         android:scaleType="fitXY" />
 
     <!-- Tactile Quick-Add Action Row -->

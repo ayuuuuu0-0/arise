@@ -53,6 +53,7 @@ object NotificationHelper {
     const val ACTION_QUICK_WATER = "com.arise.app.ACTION_NOTIF_WATER"
     const val EXTRA_SLOT = "slot"
     const val EXTRA_WATER_ML = "water_ml"
+    const val EXTRA_OPEN_TOOL = "open_tool"
 
     private data class AlarmSlot(val code: Int, val slotId: String, val hour: Int, val minute: Int)
 
@@ -205,7 +206,8 @@ object NotificationHelper {
         body: String,
         mood: NotificationMood = NotificationMood.LAUNCH,
         avatarStage: Int = 1,
-        includeWaterActions: Boolean = false
+        includeWaterActions: Boolean = false,
+        openTool: String? = null
     ) {
         ensureChannels(context)
         val openIntent = PendingIntent.getActivity(
@@ -213,6 +215,9 @@ object NotificationHelper {
             id,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                if (!openTool.isNullOrBlank()) {
+                    putExtra(EXTRA_OPEN_TOOL, openTool)
+                }
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -277,7 +282,8 @@ object NotificationHelper {
                 "A quick glass right now keeps energy sharp and kills evening cravings. Tap a button below — no need to even open Arise!",
                 mood = NotificationMood.HYDRATION,
                 avatarStage = avatarStage,
-                includeWaterActions = true
+                includeWaterActions = true,
+                openTool = "water"
             )
             "rescue" -> showSafeReminder(
                 context, 4998,
@@ -396,7 +402,8 @@ class ApexNotificationReceiver : BroadcastReceiver() {
                     body,
                     mood = NotificationMood.LAUNCH,
                     avatarStage = lvlInfo.avatarStage,
-                    includeWaterActions = true
+                    includeWaterActions = true,
+                    openTool = if (isStrength) "workout" else "running"
                 )
             }
             "hydration_am" -> {
@@ -411,7 +418,8 @@ class ApexNotificationReceiver : BroadcastReceiver() {
                         "Grab a glass right now — keeps focus high and stops mindless snacking. Tap below to log instantly!",
                         mood = NotificationMood.HYDRATION,
                         avatarStage = lvlInfo.avatarStage,
-                        includeWaterActions = true
+                        includeWaterActions = true,
+                        openTool = "water"
                     )
                 }
             }
@@ -427,7 +435,8 @@ class ApexNotificationReceiver : BroadcastReceiver() {
                         "500 ml right now + your 5:30 PM snack keeps evening cravings away effortlessly.",
                         mood = NotificationMood.HYDRATION,
                         avatarStage = lvlInfo.avatarStage,
-                        includeWaterActions = true
+                        includeWaterActions = true,
+                        openTool = "water"
                     )
                 }
             }
