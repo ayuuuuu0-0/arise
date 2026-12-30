@@ -483,22 +483,54 @@ fun ExerciseMotionPlayer(
                                 }
                             }
                             if (selectedMistake != null) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        if (showWrongForm) "Showing mistake (${selectedMistake!!.region}) — tap to compare correct:" else "Showing GOOD form at ${selectedMistake!!.region}:",
-                                        fontSize = 11.sp,
-                                        color = ApexColors.TextSecondary,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TextButton(onClick = { showWrongForm = !showWrongForm }) {
-                                        Text(
-                                            if (showWrongForm) "Show Good Form" else "Show Mistake",
-                                            color = ApexColors.Amber,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp
-                                        )
+                                val m = selectedMistake!!
+                                val cardAccent = if (showWrongForm) ApexColors.Coral else ApexColors.Emerald
+                                Surface(
+                                    color = cardAccent.copy(alpha = 0.12f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, cardAccent.copy(alpha = 0.55f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                if (showWrongForm) {
+                                                    "✗ WHAT'S GOING WRONG · ${m.region.uppercase()}"
+                                                } else {
+                                                    "✓ GOOD FORM FIX · ${m.region.uppercase()}"
+                                                },
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = cardAccent
+                                            )
+                                            Text(
+                                                if (showWrongForm) m.label else "Correcting: ${m.label}",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = ApexColors.TextPrimary
+                                            )
+                                        }
+                                        TextButton(onClick = { showWrongForm = !showWrongForm }) {
+                                            Text(
+                                                if (showWrongForm) "Show Good Form" else "Show Mistake",
+                                                color = ApexColors.Amber,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 11.sp
+                                            )
+                                        }
                                     }
                                 }
+                            } else {
+                                Text(
+                                    "✓ Showing good form · Tap any red mistake pill above to see what goes wrong.",
+                                    fontSize = 11.sp,
+                                    color = ApexColors.TextMuted
+                                )
                             }
                         }
                     }
