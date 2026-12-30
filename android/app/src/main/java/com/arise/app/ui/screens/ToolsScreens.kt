@@ -184,8 +184,18 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
     val allActiveSets by vm.activeWorkoutSets.collectAsState()
 
     val mode = if (profile?.gymConfirmed == true) "gym" else "home"
-    val modeTemplates = templates.filter { it.mode == mode }
-    var selectedIdx by remember(modeTemplates) { mutableIntStateOf(0) }
+    val modeTemplates = templates.filter { it.mode == mode }.sortedBy { it.dayOfWeek }
+    val todayDow = LocalDate.now().dayOfWeek.value
+    // Default to TODAY's scheduled workout (e.g., Wed = Push+Shld), or next upcoming split day on non-gym days
+    val defaultTodayIdx = remember(modeTemplates, todayDow) {
+        val exact = modeTemplates.indexOfFirst { it.dayOfWeek == todayDow }
+        if (exact >= 0) exact
+        else {
+            val next = modeTemplates.indexOfFirst { it.dayOfWeek > todayDow }
+            if (next >= 0) next else 0
+        }
+    }
+    var selectedIdx by remember(modeTemplates, todayDow) { mutableIntStateOf(defaultTodayIdx) }
     val selectedTemplate = modeTemplates.getOrNull(selectedIdx)
     val templateActiveSets = selectedTemplate?.let { tmpl -> allActiveSets.filter { it.templateId == tmpl.id } } ?: emptyList()
 
@@ -219,10 +229,12 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
                         else -> "Day ${idx + 1}"
                     }
                 }
+                val todayDot = modeTemplates.indexOfFirst { it.dayOfWeek == todayDow }
                 ApexSegmentedBar(
                     labels = labels,
                     selectedIndex = selectedIdx,
-                    onSelect = { selectedIdx = it }
+                    onSelect = { selectedIdx = it },
+                    highlightDots = if (todayDot >= 0) setOf(todayDot) else emptySet()
                 )
             }
         }
