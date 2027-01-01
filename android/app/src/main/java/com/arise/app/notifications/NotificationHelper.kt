@@ -38,6 +38,8 @@ enum class NotificationMood(
 ) {
     LAUNCH(Color.parseColor("#FF6B00"), "⚡", false),
     HYDRATION(Color.parseColor("#DFA94B"), "💧", false),
+    MEAL(Color.parseColor("#35C759"), "🍽", false),
+    WORKOUT(Color.parseColor("#FF8A00"), "🏋", true),
     GENTLE(Color.parseColor("#9B87F5"), "👀", false),
     RESCUE(Color.parseColor("#E53935"), "🔥", true),
     FINAL_CALL(Color.parseColor("#FF1744"), "🚨", true),
@@ -59,10 +61,13 @@ object NotificationHelper {
 
     private val DAILY_SLOTS = listOf(
         AlarmSlot(301, "morning_launch", 7, 45),
+        AlarmSlot(307, "meal_breakfast", 9, 30),
         AlarmSlot(302, "hydration_am", 11, 30),
+        AlarmSlot(308, "meal_lunch", 13, 45),
         AlarmSlot(303, "hydration_pm", 16, 0),
-        AlarmSlot(304, "streak_gentle", 18, 0),
-        AlarmSlot(305, "streak_rescue", 21, 0),
+        AlarmSlot(309, "workout_evening", 17, 45),
+        AlarmSlot(310, "meal_dinner", 20, 45),
+        AlarmSlot(305, "streak_rescue", 21, 30),
         AlarmSlot(306, "streak_final", 23, 15)
     )
 
@@ -71,18 +76,18 @@ object NotificationHelper {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val routine = NotificationChannel(
                 CHANNEL_ROUTINE,
-                "Daily Plan & Hydration",
+                "Workouts, Meals & Hydration",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Morning briefs and smart hydration nudges (skipped automatically if goal is met)."
+                description = "Morning briefs, PG meal reminders, and smart hydration nudges (skipped automatically if already logged)."
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
             }
             val streak = NotificationChannel(
                 CHANNEL_STREAK_RESCUE,
-                "Streak Flame Rescue Alerts",
+                "Arise Daily Streak & Workout Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Duolingo-style evening streak rescue alerts (skipped silently if today's flame is already lit)."
+                description = "Evening workout reminder and single Arise Daily Streak alerts (skipped silently once logged)."
                 enableVibration(true)
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
             }
@@ -92,7 +97,7 @@ object NotificationHelper {
     }
 
     /**
-     * Schedules all 6 exact daily local alarms via AlarmManager (works 100% offline, $0/mo).
+     * Schedules all 9 exact daily local alarms via AlarmManager (works 100% offline, $0/mo).
      */
     fun scheduleDailyRoutineWorkers(context: Context) {
         ensureChannels(context)
@@ -276,6 +281,22 @@ object NotificationHelper {
         avatarStage: Int = 1
     ) {
         when (moodKey) {
+            "workout" -> showSafeReminder(
+                context, 4995,
+                "🏋 Workout not logged yet today!",
+                "Cult Elite 6-day split is waiting — knock out today's lifts or swap to 20m Medium Cycling to stay on pace.",
+                mood = NotificationMood.WORKOUT,
+                avatarStage = avatarStage,
+                openTool = "workout"
+            )
+            "meal" -> showSafeReminder(
+                context, 4996,
+                "🍽 Meal check · Log your PG plate!",
+                "Check off your lean breakfast/lunch/dinner slot in Arise so your protein & calorie deficit stay accurate.",
+                mood = NotificationMood.MEAL,
+                avatarStage = avatarStage,
+                openTool = "nutrition"
+            )
             "hydration" -> showSafeReminder(
                 context, 4997,
                 "💧 Quick sip check! (1.50 L / 4.0 L)",
@@ -287,15 +308,15 @@ object NotificationHelper {
             )
             "rescue" -> showSafeReminder(
                 context, 4998,
-                "🚨 Don't let ${currentStreak.coerceAtLeast(1)} days turn to zero!",
-                "Midnight is closing in! Knock out 1 quick quest (2 mins) to protect your flame & multiplier. (Shields: $freezes/2)",
+                "🚨 Arise Daily Streak (${currentStreak.coerceAtLeast(1)}d) at risk!",
+                "This is your single daily Arise streak (workouts + diet + quests). Log 1 meal, set, or habit before midnight! (Shields: $freezes/2)",
                 mood = NotificationMood.FINAL_CALL,
                 avatarStage = avatarStage
             )
             "lit" -> showSafeReminder(
                 context, 4999,
-                "🔥 ${currentStreak.coerceAtLeast(1)}-Day Flame LOCKED!",
-                "You showed up today! Your icon stays Ignited 🔥 and tonight's rescue alerts stay silent. (Shields: $freezes/2)",
+                "🔥 Arise Daily Streak LOCKED (${currentStreak.coerceAtLeast(1)}d)!",
+                "You showed up today! Your icon stays Ignited 🔥 and tonight's streak alerts are silenced. (Shields: $freezes/2)",
                 mood = NotificationMood.LIT,
                 avatarStage = avatarStage
             )
@@ -381,20 +402,29 @@ class ApexNotificationReceiver : BroadcastReceiver() {
         val waterMl = db.nutritionDao().getWaterTotalMl(today)
         val waterTargetMl = ((prof?.dailyWaterLiters ?: 4.0f) * 1000f).toInt().coerceAtLeast(1500)
         val waterPct = (waterMl * 100) / waterTargetMl
+        val todayMeals = db.nutritionDao().getMealsForDate(today)
+        val checkedSlotIds = todayMeals.mapNotNull { it.dietPlanSlotId }.toSet()
+        val hasBreakfast = "slot_breakfast" in checkedSlotIds || todayMeals.any { it.mealSlot == "breakfast" }
+        val hasLunch = "slot_lunch" in checkedSlotIds || todayMeals.any { it.mealSlot == "lunch" }
+        val hasDinner = "slot_dinner" in checkedSlotIds || todayMeals.any { it.mealSlot == "dinner" }
+        val loggedWorkoutToday = db.workoutDao().getRecentSessions().any { it.dateIso == today }
+        val isStrength = dow in 1..6 // Cult Elite 6-day split (Mon–Sat), Sun Rest
+        val activeMode = if (prof?.gymConfirmed == true) "gym" else "home"
+        val todayTemplateName = db.workoutDao().getTemplatesByMode(activeMode).find { it.dayOfWeek == dow }?.dayName
+            ?: "Today's Workout"
 
         when (slot) {
             "morning_launch" -> {
-                val isStrength = dow in setOf(1, 3, 4) // Mon Pull, Wed Push, Thu Legs
                 val dayNum = camp?.currentDay ?: 1
                 val titles = listOf(
                     "⚡ Day $dayNum/66 · Rise & lock it in!",
-                    "🌅 Fresh day, fresh flame (${streak}d)",
+                    "🌅 Fresh day · Arise Daily Streak (${streak}d)",
                     "💪 Let's own Day $dayNum today!"
                 )
                 val body = if (isStrength) {
-                    "🏋️ Strength Day (Anti-Rush Split) + Calorie-Deficit PG Diet ready. Start with +500 ml water below!"
+                    "🏋️ $todayTemplateName + lean PG diet plan ready. Start with +500 ml water below!"
                 } else {
-                    "👟 Non-Gym Day: Optional Run/Walk (Tue/Sat) or easy 8k steps. Check PG swaps & hydrate early!"
+                    "🛌 Sunday Recovery Day: 8k easy steps, hydration & lean Sunday Chicken dinner!"
                 }
                 NotificationHelper.showSafeReminder(
                     context, 401,
@@ -403,8 +433,20 @@ class ApexNotificationReceiver : BroadcastReceiver() {
                     mood = NotificationMood.LAUNCH,
                     avatarStage = lvlInfo.avatarStage,
                     includeWaterActions = true,
-                    openTool = if (isStrength) "workout" else "running"
+                    openTool = if (isStrength) "workout" else "nutrition"
                 )
+            }
+            "meal_breakfast" -> {
+                if (!hasBreakfast) {
+                    NotificationHelper.showSafeReminder(
+                        context, 407,
+                        "🍽 Breakfast not logged yet!",
+                        "Open today's PG Diet checklist to tick off your lean breakfast & lock in protein early.",
+                        mood = NotificationMood.MEAL,
+                        avatarStage = lvlInfo.avatarStage,
+                        openTool = "nutrition"
+                    )
+                }
             }
             "hydration_am" -> {
                 if (waterPct < 40) {
@@ -420,6 +462,18 @@ class ApexNotificationReceiver : BroadcastReceiver() {
                         avatarStage = lvlInfo.avatarStage,
                         includeWaterActions = true,
                         openTool = "water"
+                    )
+                }
+            }
+            "meal_lunch" -> {
+                if (!hasLunch) {
+                    NotificationHelper.showSafeReminder(
+                        context, 408,
+                        "🥗 Lunch check — track your protein!",
+                        "Haven't logged lunch yet. Tap to check off today's lean lunch & see calories remaining.",
+                        mood = NotificationMood.MEAL,
+                        avatarStage = lvlInfo.avatarStage,
+                        openTool = "nutrition"
                     )
                 }
             }
@@ -440,31 +494,36 @@ class ApexNotificationReceiver : BroadcastReceiver() {
                     )
                 }
             }
-            "streak_gentle" -> {
-                if (!litToday) {
-                    val titles = listOf(
-                        "👀 Your ${streak.coerceAtLeast(1)}d flame is waiting…",
-                        "⏳ Still time to keep Day ${camp?.currentDay ?: 1} alive!"
-                    )
+            "workout_evening" -> {
+                if (isStrength && !loggedWorkoutToday) {
                     NotificationHelper.showSafeReminder(
-                        context, 404,
-                        titles[daySeed % titles.size],
-                        "Check off 1 workout, PG meal, or quick quest before tonight (${tier.multiplier}x XP active).",
-                        mood = NotificationMood.GENTLE,
-                        avatarStage = lvlInfo.avatarStage
+                        context, 409,
+                        "🏋 Workout not recorded yet!",
+                        "Scheduled today: $todayTemplateName. Tap to log sets (or log 20m Cycling if taking a lighter day).",
+                        mood = NotificationMood.WORKOUT,
+                        avatarStage = lvlInfo.avatarStage,
+                        openTool = "workout"
+                    )
+                }
+            }
+            "meal_dinner" -> {
+                if (!hasDinner) {
+                    NotificationHelper.showSafeReminder(
+                        context, 410,
+                        "🍲 Dinner check — close out today's macros!",
+                        "PG dinner isn't ticked off yet. Tap to log it and finish today's calorie deficit clean.",
+                        mood = NotificationMood.MEAL,
+                        avatarStage = lvlInfo.avatarStage,
+                        openTool = "nutrition"
                     )
                 }
             }
             "streak_rescue" -> {
                 if (!litToday) {
-                    val titles = listOf(
-                        "🔥 Don't let ${streak}d turn to zero!",
-                        "😮‍💨 3 hours left on your ${streak}d streak"
-                    )
                     NotificationHelper.showSafeReminder(
                         context, 405,
-                        titles[daySeed % titles.size],
-                        "Your flame expires at midnight. Open Arise for a 2-minute rescue quest! (Shields: $freezes/2)",
+                        "🔥 Arise Daily Streak (${streak}d) isn't lit yet",
+                        "Your single daily streak (workouts, meals & quests) resets at midnight. Log 1 action in Arise! (Shields: $freezes/2)",
                         mood = NotificationMood.RESCUE,
                         avatarStage = lvlInfo.avatarStage
                     )
@@ -472,15 +531,11 @@ class ApexNotificationReceiver : BroadcastReceiver() {
             }
             "streak_final" -> {
                 if (!litToday) {
-                    val titles = listOf(
-                        "🚨 LAST CALL · 45 mins left!",
-                        "🆘 Save your ${streak}d flame before midnight"
-                    )
-                    val shieldNote = if (freezes > 0) "🛡 A Streak Shield ($freezes/2) saves you if you miss, or tap now to earn it clean!"
-                    else "Zero shields left — 45 minutes to save your ${streak}-day streak!"
+                    val shieldNote = if (freezes > 0) "🛡 A Streak Shield ($freezes/2) saves you if you miss, or log 1 meal/quest now to earn it clean!"
+                    else "Zero shields left — 45 minutes to save your ${streak}-day Arise Daily Streak!"
                     NotificationHelper.showSafeReminder(
                         context, 406,
-                        titles[daySeed % titles.size],
+                        "🚨 LAST CALL · Arise Daily Streak (${streak}d)",
                         shieldNote,
                         mood = NotificationMood.FINAL_CALL,
                         avatarStage = lvlInfo.avatarStage

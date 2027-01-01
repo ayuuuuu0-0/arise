@@ -15,9 +15,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -86,7 +88,7 @@ fun ToolsHubScreen(
                 Text(
                     when (activeTool) {
                         "workout" -> "Workout & Progressive Overload"
-                        "running" -> "Non-Gym Running & Health Connect"
+                        "running" -> "Cardio: Run, Walk & Cycling"
                         "nutrition" -> "Calorie-Deficit PG Nutrition"
                         "water" -> "Water Tracker & Home Widget"
                         "widgets" -> "Home-Screen Widgets Gallery"
@@ -122,7 +124,7 @@ fun ToolsHubScreen(
                             tag = "ANTI-RUSH · REAL 3D GPU",
                             tagColor = ApexColors.Amber,
                             title = "Workout Engine",
-                            subtitle = "Beat Monday chest rush · Live 360° 3D anatomical demos & DB set save",
+                            subtitle = "Cult Elite 6-day anti-rush split · Live 360° 3D demos & DB set save",
                             compact = true,
                             onClick = { setTool("workout") }
                         )
@@ -141,10 +143,10 @@ fun ToolsHubScreen(
                     item {
                         IllustratedBannerCard(
                             imageRes = R.drawable.banner_running,
-                            tag = "SAMSUNG HEALTH CONNECT",
+                            tag = "RUNNING · WALK · CYCLING",
                             tagColor = ApexColors.Gold,
-                            title = "Non-Gym Running & Sync",
-                            subtitle = "Tue/Thu optional run/walk · Syncs HR, distance & pace via Health Connect",
+                            title = "Cardio & Samsung Health Sync",
+                            subtitle = "Log cycling (kcal → run eq., no distance needed!) or sync runs",
                             compact = true,
                             onClick = { setTool("running") }
                         )
@@ -244,26 +246,67 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
             item {
                 val labels = modeTemplates.mapIndexed { idx, t ->
                     when (t.dayOfWeek) {
-                        1 -> "Mon · Pull+Core"
-                        3 -> "Wed · Push+Shld"
-                        4 -> "Thu · Legs+Calves"
+                        1 -> "Mon · Pull"
+                        2 -> "Tue · Shld+Cardio"
+                        3 -> "Wed · Chest+Push"
+                        4 -> "Thu · Legs"
+                        5 -> "Fri · Pull+Arms"
+                        6 -> "Sat · Push+Cond"
                         else -> "Day ${idx + 1}"
                     }
                 }
                 val todayDot = modeTemplates.indexOfFirst { it.dayOfWeek == todayDow }
-                ApexSegmentedBar(
-                    labels = labels,
-                    selectedIndex = selectedIdx,
-                    onSelect = { selectedIdx = it },
-                    highlightDots = if (todayDot >= 0) setOf(todayDot) else emptySet()
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    labels.forEachIndexed { idx, label ->
+                        val isSel = idx == selectedIdx
+                        val isToday = idx == todayDot
+                        Surface(
+                            color = if (isSel) ApexColors.Bone else ApexColors.CardDark,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                when {
+                                    isSel -> ApexColors.Bone
+                                    isToday -> ApexColors.Amber
+                                    else -> ApexColors.CardBorder
+                                }
+                            ),
+                            modifier = Modifier.clickable { selectedIdx = idx }
+                        ) {
+                            Column(
+                                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = if (isSel) ApexColors.Obsidian else ApexColors.TextSecondary,
+                                    maxLines = 1
+                                )
+                                if (isToday) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Box(
+                                        Modifier.size(4.dp).clip(CircleShape)
+                                            .background(if (isSel) ApexColors.Obsidian else ApexColors.Amber)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         selectedTemplate?.let { tmpl ->
             item {
                 IllustratedBannerCard(
                     imageRes = R.drawable.banner_workout,
-                    tag = if (mode == "gym") "ANTI-RUSH GYM SPLIT" else "HOME PULL-UP BAR SPLIT",
+                    tag = if (mode == "gym") "CULT ELITE · 6-DAY ANTI-RUSH" else "HOME PULL-UP BAR SPLIT",
                     tagColor = ApexColors.Amber,
                     title = tmpl.dayName,
                     subtitle = "Warmup: ${tmpl.warmupNotes}",
@@ -414,8 +457,10 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
 private fun RunningToolScreen(vm: ApexViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val profile by vm.profile.collectAsState()
     val runs by vm.runSessions.collectAsState()
     val rec = WorkoutEngine.recommendRunSession(runs)
+    val userWeightKg = profile?.currentWeightKg ?: 76.7f
 
     val hcAvailability = remember { HealthConnectManager.checkAvailability(context) }
     var hcConnected by remember { mutableStateOf(false) }
@@ -435,19 +480,26 @@ private fun RunningToolScreen(vm: ApexViewModel) {
         }
     }
 
-    val runTypes = listOf("walk" to "Brisk Walk", "run_walk" to "Run/Walk", "easy_run" to "Easy Run")
-    var selectedTypeIdx by remember { mutableIntStateOf(1) }
-    var distStr by remember { mutableStateOf("2.5") }
-    var durStr by remember { mutableStateOf("22") }
-    var avgHrStr by remember { mutableStateOf("") }
-    var maxHrStr by remember { mutableStateOf("") }
+    val runTypes = listOf("walk" to "Walk", "run_walk" to "Run/Walk", "easy_run" to "Run", "cycling" to "Cycling")
+    val intensities = listOf("easy" to "Easy", "medium" to "Medium", "hard" to "Hard")
+    var selectedTypeIdx by rememberSaveable { mutableIntStateOf(3) } // Default easy access to Cycling / Cardio
+    var selectedIntensityIdx by rememberSaveable { mutableIntStateOf(1) } // Medium default
+    var distStr by rememberSaveable { mutableStateOf("") }
+    var durStr by rememberSaveable { mutableStateOf("25") }
+    var avgHrStr by rememberSaveable { mutableStateOf("") }
+    var maxHrStr by rememberSaveable { mutableStateOf("") }
     var effort by remember { mutableFloatStateOf(6f) }
     var calf by remember { mutableFloatStateOf(2f) }
     var notes by remember { mutableStateOf("") }
 
+    val selectedTypeKey = runTypes[selectedTypeIdx].first
+    val isCycling = selectedTypeKey == "cycling"
+    val selectedIntensityKey = intensities[selectedIntensityIdx].first
     val parsedDist = distStr.toFloatOrNull() ?: 0f
     val parsedDur = durStr.toIntOrNull() ?: 0
-    val livePaceStr = if (parsedDist > 0.05f && parsedDur > 0) {
+    val cyclingEstKcal = if (isCycling && parsedDur > 0) WorkoutEngine.estimateCyclingKcal(parsedDur, selectedIntensityKey, userWeightKg) else 0
+    val cyclingRunEqKm = if (isCycling && parsedDur > 0) WorkoutEngine.cyclingToEquivalentRunKm(parsedDur, selectedIntensityKey, userWeightKg) else 0f
+    val livePaceStr = if (!isCycling && parsedDist > 0.05f && parsedDur > 0) {
         val paceMin = parsedDur.toFloat() / parsedDist
         val mins = paceMin.toInt()
         val secs = ((paceMin - mins) * 60).toInt()
@@ -455,40 +507,40 @@ private fun RunningToolScreen(vm: ApexViewModel) {
     } else "— /km"
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item {
             IllustratedBannerCard(
                 imageRes = R.drawable.banner_running,
-                tag = "NON-GYM CARDIO · TUE & SAT",
+                tag = "CARDIO · RUN, WALK & CYCLING",
                 tagColor = ApexColors.Gold,
-                title = "Rebuild 5K Pain-Free",
+                title = "Burn Fat & Protect Calves",
                 subtitle = rec,
                 compact = true,
                 onClick = {}
             )
         }
 
-        // Weekly Schedule Plan Card (Answers: Should running be mandatory?)
+        // Weekly Schedule Plan Card (Cult Elite 6-Day Anti-Rush Shred Split!)
         item {
             RpgHudFrame(accentColor = ApexColors.Amber) {
-                SystemTagPill("RECOMMENDED HYBRID SCHEDULE", ApexColors.Amber)
+                SystemTagPill("CULT ELITE 6-DAY ANTI-RUSH SCHEDULE", ApexColors.Amber)
                 Text(
-                    "Running is OPTIONAL (Movement is Mandatory)",
+                    "Legs Stay on Thursday · Zero Monday Chest Rush",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 14.sp,
                     color = ApexColors.TextPrimary
                 )
                 Text(
-                    "• Mon: Anti-Rush Back, Pull-Up Bar & Core (zero chest bench wait!).\n" +
-                        "• Tue (Fresh Legs): Optional 20–30m Gradual Run/Walk (swap to 30m brisk walk if calves >3/10 — counts 100%).\n" +
-                        "• Wed: Open-Bench Chest, Shoulders & Core.\n" +
+                    "• Mon: Back, Pull-Up Bar & Core (beats Monday chest rush!).\n" +
+                        "• Tue: Shoulders, Core + 15–20m Medium Cycling (or Run/Walk).\n" +
+                        "• Wed: Open-Bench Chest, Shoulders & Push.\n" +
                         "• Thu: Dedicated Leg Day (Squat, Hinge, Calves & Shins).\n" +
-                        "• Fri: Recovery & 8k steps (lets legs recover after Thu).\n" +
-                        "• Sat: Optional outdoor Run/Walk (48h post-legs · keeps weekends structured).\n" +
-                        "• Sun: Full Rest.",
+                        "• Fri: Upper Pull, Back & Arms (+ optional Cycling).\n" +
+                        "• Sat: Upper Push, Split Squat & Cardio.\n" +
+                        "• Sun: Full Rest & 8k easy steps.",
                     fontSize = 12.sp,
                     color = ApexColors.TextSecondary,
                     lineHeight = 18.sp
@@ -554,12 +606,18 @@ private fun RunningToolScreen(vm: ApexViewModel) {
             }
         }
 
-        // Manual Entry Prompt (Distance, Time, Auto-Pace, Heart Rate, RPE, Calf Soreness)
+        // Manual Entry Prompt (Cycling w/ kcal->run eq., or Run/Walk w/ Pace & Heart Rate)
         item {
             RpgHudFrame(accentColor = ApexColors.Gold) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    SystemTagPill("MANUAL RUN / WALK LOG", ApexColors.Gold)
-                    Text("Pace: $livePaceStr", fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ApexColors.Amber)
+                    SystemTagPill(if (isCycling) "CYCLING CARDIO LOG" else "MANUAL RUN / WALK LOG", ApexColors.Gold)
+                    Text(
+                        if (isCycling) "~$cyclingEstKcal kcal · ≈${"%.1f".format(cyclingRunEqKm)} km run" else "Pace: $livePaceStr",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ApexColors.Amber
+                    )
                 }
                 ApexSegmentedBar(
                     labels = runTypes.map { it.second },
@@ -567,8 +625,28 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                     onSelect = { selectedTypeIdx = it },
                     accentColor = ApexColors.Bone
                 )
+                if (isCycling) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Intensity (distance optional — auto-converts to run eq.)", fontSize = 11.sp, color = ApexColors.TextSecondary)
+                        ApexSegmentedBar(
+                            labels = intensities.map { it.second },
+                            selectedIndex = selectedIntensityIdx,
+                            onSelect = { selectedIntensityIdx = it },
+                            accentColor = ApexColors.Amber
+                        )
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = distStr, onValueChange = { distStr = it }, label = { Text("Distance (km)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(
+                        value = distStr,
+                        onValueChange = { distStr = it },
+                        label = { Text(if (isCycling) "Dist km (opt.)" else "Distance (km)") },
+                        placeholder = { Text(if (isCycling) "optional" else "e.g. 2.5") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                        shape = RoundedCornerShape(10.dp)
+                    )
                     OutlinedTextField(value = durStr, onValueChange = { durStr = it }, label = { Text("Time (min)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -577,25 +655,32 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                 }
                 ApexSliderRow("Perceived Effort", "${effort.toInt()}/10", effort, 1f..10f, { effort = it }, ApexColors.Amber)
                 ApexSliderRow("Calf Discomfort (≥7 triggers pause)", "${calf.toInt()}/10", calf, 0f..10f, { calf = it }, if (calf >= 7f) ApexColors.Coral else ApexColors.Emerald)
-                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes (surface, shoes, calf feel)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp))
+                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp))
                 Button(
                     onClick = {
                         vm.logRunSession(
-                            type = runTypes[selectedTypeIdx].first,
-                            distanceKm = distStr.toFloatOrNull() ?: 2f,
+                            type = selectedTypeKey,
+                            distanceKm = if (isCycling) (distStr.toFloatOrNull() ?: 0f) else (distStr.toFloatOrNull() ?: 2f),
                             durationMin = durStr.toIntOrNull() ?: 20,
                             effort = effort.toInt(),
                             calfDiscomfort = calf.toInt(),
                             notes = notes,
                             avgHeartRateBpm = avgHrStr.toIntOrNull(),
-                            maxHeartRateBpm = maxHrStr.toIntOrNull()
+                            maxHeartRateBpm = maxHrStr.toIntOrNull(),
+                            intensity = selectedIntensityKey
                         )
                         notes = ""
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Amber)
-                ) { Text("Log Run / Walk Session", color = ApexColors.Obsidian, fontWeight = FontWeight.ExtraBold) }
+                ) {
+                    Text(
+                        if (isCycling) "Log Cycling (~$cyclingEstKcal kcal)" else "Log Run / Walk Session",
+                        color = ApexColors.Obsidian,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
             }
         }
 
@@ -603,8 +688,14 @@ private fun RunningToolScreen(vm: ApexViewModel) {
             Card(colors = CardDefaults.cardColors(containerColor = ApexColors.CardDark), border = BorderStroke(1.dp, ApexColors.CardBorder), shape = RoundedCornerShape(14.dp)) {
                 Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val headline = if (r.sessionType == "cycling") {
+                            if (r.distanceKm > 0.05f) "CYCLING · ${r.durationMinutes}m (${"%.1f".format(r.distanceKm)} km)"
+                            else "CYCLING · ${r.durationMinutes}m"
+                        } else {
+                            "${r.sessionType.uppercase()} · ${"%.2f".format(r.distanceKm)} km in ${r.durationMinutes}m"
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${r.sessionType.uppercase()} · ${"%.2f".format(r.distanceKm)} km in ${r.durationMinutes}m", fontWeight = FontWeight.Bold, color = ApexColors.TextPrimary, fontSize = 13.sp)
+                            Text(headline, fontWeight = FontWeight.Bold, color = ApexColors.TextPrimary, fontSize = 13.sp)
                             if (r.source == "health_connect") {
                                 Surface(color = ApexColors.EmeraldMuted, shape = RoundedCornerShape(4.dp)) {
                                     Text("SAMSUNG HC", Modifier.padding(horizontal = 5.dp, vertical = 1.dp), fontFamily = FontFamily.Monospace, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = ApexColors.Emerald)
@@ -612,7 +703,12 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                             }
                         }
                         val hrLabel = r.avgHeartRateBpm?.let { " · ♥ $it bpm" + (r.maxHeartRateBpm?.let { m -> " (max $m)" } ?: "") } ?: ""
-                        Text("${r.dateIso} · Pace ${"%.1f".format(r.paceMinPerKm)} min/km$hrLabel · Calf ${r.calfDiscomfort}/10", fontSize = 11.sp, color = ApexColors.TextSecondary)
+                        val detail = if (r.sessionType == "cycling") {
+                            "${r.dateIso} · ${r.notes.ifBlank { "Effort ${r.perceivedEffort}/10" }}$hrLabel"
+                        } else {
+                            "${r.dateIso} · Pace ${"%.1f".format(r.paceMinPerKm)} min/km$hrLabel · Calf ${r.calfDiscomfort}/10"
+                        }
+                        Text(detail, fontSize = 11.sp, color = ApexColors.TextSecondary)
                     }
                     Text("+${r.xpAwarded} XP", color = ApexColors.Emerald, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }

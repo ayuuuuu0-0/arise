@@ -12,9 +12,9 @@ data class UserProfileEntity(
     val currentWeightKg: Float = 76.7f,
     val targetWeightKg: Float = 70.0f,
     val primaryGoal: String = "Lean Athletic & Defined",
-    val gymConfirmed: Boolean = false, // Cult Elite planned Dec 31, 2026 — user confirms!
-    val gymName: String = "Cult Elite (Pending Confirmation)",
-    val trainingDaysPerWeek: Int = 3, // Sustainable re-entry split
+    val gymConfirmed: Boolean = true, // Cult Elite active!
+    val gymName: String = "Cult Elite (Active)",
+    val trainingDaysPerWeek: Int = 6, // 6-day Anti-Rush Shred Split (Mon–Sat, Legs on Thu, Sun Rest)
     val preferredWorkoutTime: String = "07:00",
     val officeDaysCsv: String = "1,3,5", // Mon, Wed, Fri (ISO 1=Mon..7=Sun)
     val officeLunchTime: String = "13:30",
@@ -119,7 +119,7 @@ data class ActiveWorkoutSetEntity(
 data class RunSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val dateIso: String,
-    val sessionType: String, // walk | run_walk | easy_run | tempo_5k
+    val sessionType: String, // walk | run_walk | easy_run | tempo_5k | cycling
     val distanceKm: Float,
     val durationMinutes: Int,
     val paceMinPerKm: Float,

@@ -292,19 +292,36 @@ object WorkoutEngine {
         return NextTarget(avgWeight, (minReps + 1).coerceAtMost(exercise.repRangeMax), "Keep load steady (${avgWeight}kg) and aim for +1 clean rep per set.")
     }
 
+    fun estimateCyclingKcal(durationMin: Int, intensity: String, weightKg: Float = 76.7f): Int {
+        val met = when (intensity.lowercase()) {
+            "easy" -> 5.5f
+            "hard" -> 10.0f
+            else -> 7.5f // medium
+        }
+        return (met * weightKg.coerceIn(40f, 150f) * (durationMin.coerceAtLeast(1) / 60f)).roundToInt()
+    }
+
+    /**
+     * Converts estimated cycling calories to equivalent running km (~1.0 kcal/kg/km)
+     * so users can compare cycling without tracking exact distance!
+     */
+    fun cyclingToEquivalentRunKm(durationMin: Int, intensity: String, weightKg: Float = 76.7f): Float {
+        val kcal = estimateCyclingKcal(durationMin, intensity, weightKg)
+        val eq = kcal / weightKg.coerceIn(40f, 150f)
+        return (eq * 10f).roundToInt() / 10f
+    }
+
     fun recommendRunSession(recentRuns: List<RunSessionEntity>): String {
-        val last = recentRuns.firstOrNull()
-        if (last == null) {
-            return "Week 1 Re-entry: 20-min Brisk Walk + 4×(1 min easy jog / 2 min walk). Stop if calf discomfort > 4/10."
+        val lastRun = recentRuns.firstOrNull { it.sessionType != "cycling" && it.distanceKm > 0.1f }
+            ?: return "Cardio Re-entry: 15–20m Medium Cycling (no distance needed!) or 20m Brisk Walk + 4×(1m jog / 2m walk). Stop if calves > 4/10."
+        if (lastRun.calfDiscomfort >= 7) {
+            return "Safety Pause: Last calf discomfort was ${lastRun.calfDiscomfort}/10. Switch to low-impact Cycling or walking and consider a physio check if pain persists."
         }
-        if (last.calfDiscomfort >= 7) {
-            return "Safety Pause: Last calf discomfort was ${last.calfDiscomfort}/10. Switch to low-impact walking/cycling and consider a physiotherapist check if pain persists."
+        if (lastRun.calfDiscomfort >= 4) {
+            return "Hold Volume: Keep easy 2.0–2.5 km run/walk or 20m Medium Cycling today. Add slow calf raises on Thu."
         }
-        if (last.calfDiscomfort >= 4) {
-            return "Hold Volume: Keep easy 2.0–2.5 km run/walk today. Add slow calf raises on non-run days."
-        }
-        val nextDist = (last.distanceKm + 0.5f).coerceAtMost(5.0f)
-        return "Gradual Build: Aim for ${"%.1f".format(nextDist)} km easy conversational pace (RPE 6/10). Warm up calves first."
+        val nextDist = (lastRun.distanceKm + 0.5f).coerceAtMost(5.0f)
+        return "Gradual Build: Aim for ${"%.1f".format(nextDist)} km easy run OR 20–25m Medium Cycling (RPE 6/10)."
     }
 }
 

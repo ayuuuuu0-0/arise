@@ -113,4 +113,17 @@ class DomainEnginesTest {
         val advice = WorkoutEngine.recommendRunSession(runs)
         assertTrue(advice.contains("Safety Pause"))
     }
+
+    @Test
+    fun cyclingEstimatesCaloriesAndRunEquivalentWithoutDistance() {
+        val kcal = WorkoutEngine.estimateCyclingKcal(durationMin = 30, intensity = "medium", weightKg = 76.7f)
+        val eqKm = WorkoutEngine.cyclingToEquivalentRunKm(durationMin = 30, intensity = "medium", weightKg = 76.7f)
+        assertTrue("Expected ~288 kcal for 30m medium cycling, got $kcal", kcal in 250..330)
+        assertTrue("Expected ~3.8 km run eq., got $eqKm", eqKm in 3.2f..4.4f)
+
+        // Zero-distance cycling must NOT corrupt next run distance recommendation!
+        val onlyCycling = listOf(RunSessionEntity(1, "2026-12-31", "cycling", 0f, 30, 0f, 6, calfDiscomfort = 1, "Medium cycling", 22))
+        val rec = WorkoutEngine.recommendRunSession(onlyCycling)
+        assertTrue("Expected cycling-safe re-entry text, got: $rec", rec.contains("Medium Cycling"))
+    }
 }

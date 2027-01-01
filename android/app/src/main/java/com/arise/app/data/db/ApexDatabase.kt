@@ -154,6 +154,13 @@ object ApexSeeder {
             if (updatedProf.dailyWaterLiters == 3.0f) {
                 updatedProf = updatedProf.copy(dailyWaterLiters = 4.0f)
             }
+            if (!updatedProf.gymConfirmed || updatedProf.gymName.contains("Pending", ignoreCase = true) || updatedProf.trainingDaysPerWeek < 6) {
+                updatedProf = updatedProf.copy(
+                    gymConfirmed = true,
+                    gymName = "Cult Elite (Active)",
+                    trainingDaysPerWeek = 6
+                )
+            }
             if (updatedProf != existingProfile) {
                 db.userProfileDao().upsert(updatedProf)
             }
@@ -223,7 +230,7 @@ object ApexSeeder {
             CoachMemoryEntity(
                 7,
                 "training",
-                "Anti-Rush Split: Mon = Back/Pull-Up Bar & Core (beats Monday chest rush). Wed = Chest, Shoulders & Core (benches open). Thu = Dedicated Legs, Glutes & Lower-Leg Armor. Non-gym Run/Walk on Tue & Sat (optional if calves >3/10; brisk walk counts!); Fri & Sun = Recovery.",
+                "Cult Elite Active · 6-Day Anti-Rush Shred Split (Mon–Sat, Sun Rest): Mon = Back/Pull-Ups/Core (no chest rush), Tue = Shoulders/Core + Cycling or Run, Wed = Chest/Shoulders/Push (benches open), Thu = Dedicated Legs/Calves/Shins, Fri = Upper Pull/Back/Biceps + Cycling, Sat = Upper Push/Conditioning + Cycling/Run, Sun = Rest & 8k steps.",
                 today
             )
         )
@@ -277,27 +284,33 @@ object ApexSeeder {
     )
 
     private fun defaultTemplates() = listOf(
-        // Anti-Rush 3-Day Lean Athletic Gym Split (Mon / Wed / Thu — Legs on Thursday!)
-        // Mon = Back, Pull-Ups & Core (lat stations & pull-up bars wide open while everyone queues for chest benches)
-        // Wed = Chest, Shoulders & Core (benches wide open mid-week!)
-        // Thu = Dedicated Legs, Glutes, Calves & Shins (48h before optional Sat Run/Walk)
+        // 6-Day Anti-Rush Cult Elite Shred Split (Mon–Sat, Legs KEPT on Thursday, NO chest on Monday!, Sun Rest)
         WorkoutTemplateEntity(
             "gym_fb_a",
-            "Mon Anti-Rush · Back, Pull-Ups & Core (No Benches)",
+            "Mon Anti-Rush · Back, Pull-Ups & Core",
             1,
             "gym",
             "lat_pulldown,cable_row,pullup_negatives,scapular_pullup_hang,dead_bug_plank",
-            "Anti-Rush Mon: zero chest benches needed! 3m brisk walk + shoulder circles + 2×10s dead hangs",
+            "Beats Monday chest rush! 3m incline walk + shoulder circles + 2×10s dead hangs",
+            50
+        ),
+        WorkoutTemplateEntity(
+            "gym_d2_tue",
+            "Tue Shred · Shoulders, Core & Cycling",
+            2,
+            "gym",
+            "ohp_db,pike_push_up,tibialis_raise,dead_bug_plank",
+            "5m light spin + shoulder openers. Finish with 15–20m Medium Cycling or easy walk!",
             45
         ),
         WorkoutTemplateEntity(
             "gym_fb_b",
-            "Wed Open-Bench · Chest, Shoulders & Core",
+            "Wed Open-Bench · Chest, Shoulders & Push",
             3,
             "gym",
-            "incline_db_press,ohp_db,push_up,cable_row,dead_bug_plank",
-            "Benches are free mid-week! 5m arm circles + band pull-aparts + scapular push-ups",
-            45
+            "incline_db_press,ohp_db,push_up,pike_push_up,dead_bug_plank",
+            "Benches are free mid-week! 5m arm circles + scapular push-ups + 1 light warmup set",
+            50
         ),
         WorkoutTemplateEntity(
             "gym_fb_c",
@@ -306,9 +319,27 @@ object ApexSeeder {
             "gym",
             "goblet_squat,rdl_db,bulgarian_split_squat,standing_calf_raise,tibialis_raise",
             "Dedicated Thu Legs: 5m brisk walk + ankle circles + hip openers + 10 bodyweight squats",
-            45
+            55
         ),
-        // Home Room Pull-Up Bar Split (Mirrors Mon Pull -> Wed Push -> Thu Legs!)
+        WorkoutTemplateEntity(
+            "gym_d5_fri",
+            "Fri Shred · Back, Pull-Ups & Arms",
+            5,
+            "gym",
+            "lat_pulldown,pullup_negatives,cable_row,scapular_pullup_hang,dead_bug_plank",
+            "2nd weekly Pull hit for lean V-taper + biceps! Optional 15m Medium Cycling finisher",
+            50
+        ),
+        WorkoutTemplateEntity(
+            "gym_d6_sat",
+            "Sat Athletic · Upper Push, Split Squat & Cardio",
+            6,
+            "gym",
+            "incline_db_press,push_up,ohp_db,bulgarian_split_squat,standing_calf_raise",
+            "High-output weekend session! Finish with 15–20m Cycling or outdoor Run/Walk",
+            50
+        ),
+        // Home Room Pull-Up Bar Split (Backup whenever skipping gym)
         WorkoutTemplateEntity(
             "home_fb_a",
             "Mon Home · Pull-Up Bar, Back & Core",

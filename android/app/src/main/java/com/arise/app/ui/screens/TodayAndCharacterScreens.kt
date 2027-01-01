@@ -77,8 +77,8 @@ fun TodayScreen(
     val mealsTotal = nutritionPlan?.exactChecklist?.size ?: 5
 
     val activeMode = if (prof.gymConfirmed) "gym" else "home"
-    val isStrengthDay = dow in setOf(1, 3, 4) // Mon Pull, Wed Push, Thu Legs
-    val isNonGymRunDay = dow in setOf(2, 6)   // Tue & Sat optional Gradual Run/Walk (fresh legs!)
+    val isStrengthDay = if (activeMode == "gym") dow in 1..6 else dow in setOf(1, 3, 4) // Cult Elite 6-day split (Mon–Sat, Sun Rest)
+    val isNonGymRunDay = dow in setOf(2, 6) // Tue & Sat bonus Cycling / Run/Walk
     val todayTemplate = templates.find { it.mode == activeMode && it.dayOfWeek == dow }
         ?: templates.firstOrNull { it.mode == activeMode }
     val waterTargetMl = (prof.dailyWaterLiters * 1000f).toInt().coerceAtLeast(1500)
@@ -235,8 +235,8 @@ fun TodayScreen(
                 }
 
                 Text(
-                    if (litToday) "Flame locked today · Next Streak Shield earned in ${tier.daysToNextFreeze}d · Best: ${camp.bestOverallStreak}d"
-                    else "Complete 1 workout, meal, water target, or quest to ignite today's flame (rescue alert @ 9 PM).",
+                    if (litToday) "Arise Daily Streak locked · Next Shield in ${tier.daysToNextFreeze}d · Best: ${camp.bestOverallStreak}d"
+                    else "Single Arise Daily Streak — log 1 meal, workout, cardio, or quest before midnight (rescue @ 9:30 PM).",
                     fontSize = 11.sp,
                     color = ApexColors.TextSecondary
                 )
@@ -345,7 +345,7 @@ fun TodayScreen(
                 if (isStrengthDay) {
                     IllustratedBannerCard(
                         imageRes = R.drawable.banner_workout,
-                        tag = if (prof.gymConfirmed) "ANTI-RUSH GYM · STRENGTH" else "HOME PULL-UP BAR · STRENGTH",
+                        tag = if (prof.gymConfirmed) "CULT ELITE · 6-DAY ANTI-RUSH" else "HOME PULL-UP BAR · STRENGTH",
                         tagColor = ApexColors.Amber,
                         title = todayTemplate?.dayName ?: "Anti-Rush Strength Session",
                         subtitle = todayTemplate?.warmupNotes ?: "Calf-resilient warmup · Animated form GIFs ready",

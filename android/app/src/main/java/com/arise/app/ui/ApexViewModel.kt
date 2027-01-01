@@ -140,7 +140,7 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
 
     fun rescheduleLocalAlarms() {
         NotificationHelper.scheduleDailyRoutineWorkers(getApplication())
-        _statusToast.value = "All 6 daily smart alarms armed (7:45 AM – 11:15 PM)"
+        _statusToast.value = "All 9 daily smart alarms armed (Meals, Water, Workout & Streak)"
     }
 
     private suspend fun ensureExistingTodayLitBackfill() {
@@ -290,33 +290,52 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
         calfDiscomfort: Int,
         notes: String,
         avgHeartRateBpm: Int? = null,
-        maxHeartRateBpm: Int? = null
+        maxHeartRateBpm: Int? = null,
+        intensity: String = "medium"
     ) {
         viewModelScope.launch {
-            val pace = if (distanceKm > 0.05f) durationMin / distanceKm else 0f
-            val xp = (12 + (distanceKm * 3).toInt()).coerceAtMost(30)
+            val isCycling = type == "cycling"
+            val wtKg = db.userProfileDao().getProfile()?.currentWeightKg ?: 76.7f
+            val estKcal = if (isCycling) WorkoutEngine.estimateCyclingKcal(durationMin, intensity, wtKg) else 0
+            val eqRunKm = if (isCycling) WorkoutEngine.cyclingToEquivalentRunKm(durationMin, intensity, wtKg) else 0f
+            val safeDist = if (isCycling && distanceKm <= 0.05f) 0f else distanceKm
+            val pace = if (safeDist > 0.05f) durationMin / safeDist else 0f
+            val xp = if (isCycling) {
+                (12 + (durationMin / 3)).coerceAtMost(30)
+            } else {
+                (12 + (safeDist * 3).toInt()).coerceAtMost(30)
+            }
+            val finalNotes = if (isCycling) {
+                val base = "${intensity.replaceFirstChar { it.uppercase() }} cycling · ~$estKcal kcal (≈${"%.1f".format(eqRunKm)} km run eq.)"
+                if (notes.isBlank()) base else "$base · $notes"
+            } else notes
             db.workoutDao().insertRunSession(
                 RunSessionEntity(
                     dateIso = todayIso,
                     sessionType = type,
-                    distanceKm = distanceKm,
+                    distanceKm = safeDist,
                     durationMinutes = durationMin,
                     paceMinPerKm = pace,
                     perceivedEffort = effort,
                     calfDiscomfort = calfDiscomfort,
-                    notes = notes,
+                    notes = finalNotes,
                     xpAwarded = xp,
                     avgHeartRateBpm = avgHeartRateBpm,
                     maxHeartRateBpm = maxHeartRateBpm,
                     source = "manual"
                 )
             )
-            awardXp(xp, "endurance", "Run/Walk: ${"%.1f".format(distanceKm)} km")
-            if (runSessions.value.size >= 2) unlockAchievement("ach_calf_care")
-            _statusToast.value = if (calfDiscomfort >= 7) {
-                "Run logged — Calf discomfort $calfDiscomfort/10 is high. Prioritize rest & consider physio check."
+            val xpLabel = if (isCycling) {
+                "Cycling: ${durationMin}m ${intensity} (~$estKcal kcal)"
             } else {
-                "Run/Walk logged (+$xp XP)"
+                "Run/Walk: ${"%.1f".format(safeDist)} km"
+            }
+            awardXp(xp, "endurance", xpLabel)
+            if (runSessions.value.size >= 2) unlockAchievement("ach_calf_care")
+            _statusToast.value = when {
+                isCycling -> "Cycling logged (+$xp XP · ~$estKcal kcal ≈ ${"%.1f".format(eqRunKm)} km run)"
+                calfDiscomfort >= 7 -> "Run logged — Calf discomfort $calfDiscomfort/10 is high. Prioritize rest & consider physio check."
+                else -> "Run/Walk logged (+$xp XP)"
             }
         }
     }

@@ -472,33 +472,40 @@ fun ProfileScreen(vm: ApexViewModel) {
             RpgHudFrame(accentColor = ApexColors.Amber) {
                 SystemTagPill("SMART ALARMS · MOOD NOTIFICATIONS", ApexColors.Amber)
                 Text(
-                    "07:45 AM Launch · 11:30 AM & 4:00 PM Hydration (+250/+500ml) · 6:00 / 9:00 / 11:15 PM Duolingo Streak Rescue (auto-silenced once lit!). Rich avatar ring + emojis, zero private data exposed.",
+                    "07:45 Launch · 09:30 / 13:45 / 20:45 PG Meals · 11:30 / 16:00 Water (+250/+500ml) · 17:45 Workout · 21:30 / 23:15 Arise Daily Streak (all auto-skip once logged!).",
                     fontSize = 12.sp,
                     color = ApexColors.TextSecondary,
                     lineHeight = 17.sp
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(
-                        onClick = { vm.triggerTestStreakNotification("lit") },
+                        onClick = { vm.triggerTestStreakNotification("workout") },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Amber)
-                    ) { Text("🔥 Lit", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                    ) { Text("🏋 Lift", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
                     Button(
-                        onClick = { vm.triggerTestStreakNotification("rescue") },
+                        onClick = { vm.triggerTestStreakNotification("meal") },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Coral)
-                    ) { Text("🚨 Rescue", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Emerald)
+                    ) { Text("🍽 Meal", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
                     Button(
                         onClick = { vm.triggerTestStreakNotification("hydration") },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Gold)
-                    ) { Text("💧 Water", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                    ) { Text("💧 Water", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
+                    Button(
+                        onClick = { vm.triggerTestStreakNotification("rescue") },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Coral)
+                    ) { Text("🚨 Streak", color = ApexColors.Obsidian, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
@@ -506,7 +513,7 @@ fun ProfileScreen(vm: ApexViewModel) {
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, ApexColors.Gold)
-                    ) { Text("Re-Arm 6 Alarms", color = ApexColors.Gold, fontSize = 12.sp) }
+                    ) { Text("Re-Arm 9 Alarms", color = ApexColors.Gold, fontSize = 12.sp) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
