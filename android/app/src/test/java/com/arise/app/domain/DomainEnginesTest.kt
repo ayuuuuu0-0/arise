@@ -128,13 +128,13 @@ class DomainEnginesTest {
     }
 
     @Test
-    fun inBodyCalibratedDietStaysNear1500KcalAndHighProteinAll7Days() {
-        val profile = UserProfileEntity(age = 22, heightCm = 157, currentWeightKg = 78.4f, dailyCalorieTarget = 1500, gradualProteinTargetG = 115)
+    fun inBodyCalibratedDietStaysNear1700KcalAndHighProteinAll7Days() {
+        val profile = UserProfileEntity(age = 22, heightCm = 167, currentWeightKg = 78.4f, dailyCalorieTarget = 1700, gradualProteinTargetG = 120)
         for (dow in 1..7) {
             val pg = PgMenuDayEntity(dow, "Day $dow", "BF", 400, 10, 60, 10, "Dinner", 450, 15, 65, 10, dow in setOf(2, 6))
             val plan = NutritionEngine.buildDailyPlan(profile, pg, emptyList(), emptyList(), dayOfWeek = dow)
-            assertTrue("Day $dow kcal ${plan.plannedTotalKcal} out of 1200..1600", plan.plannedTotalKcal in 1200..1600)
-            assertTrue("Day $dow protein ${plan.plannedTotalProteinG}g < 105g", plan.plannedTotalProteinG >= 105)
+            assertTrue("Day $dow kcal ${plan.plannedTotalKcal} out of 1350..1750", plan.plannedTotalKcal in 1350..1750)
+            assertTrue("Day $dow protein ${plan.plannedTotalProteinG}g < 115g", plan.plannedTotalProteinG >= 115)
         }
     }
 }

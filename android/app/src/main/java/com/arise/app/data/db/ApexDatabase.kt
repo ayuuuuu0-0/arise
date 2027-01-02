@@ -145,15 +145,15 @@ object ApexSeeder {
             db.userProfileDao().upsert(UserProfileEntity())
         } else {
             var updatedProf = existingProfile
-            if (updatedProf.dailyCalorieTarget >= 1800 || updatedProf.heightCm == 164 || updatedProf.age == 25) {
+            if (updatedProf.heightCm != 167 || updatedProf.dailyCalorieTarget != 1700 || updatedProf.gradualProteinTargetG < 120) {
                 updatedProf = updatedProf.copy(
                     age = 22,
-                    heightCm = 157,
+                    heightCm = 167,
                     currentWeightKg = 78.4f,
-                    targetWeightKg = 58.0f,
-                    primaryGoal = "Drop Visceral Fat (17→<8) & Build Leg Muscle",
-                    dailyCalorieTarget = 1500,
-                    gradualProteinTargetG = 115,
+                    targetWeightKg = 65.0f,
+                    primaryGoal = "Drop Visceral Fat & Build Leg Muscle",
+                    dailyCalorieTarget = 1700,
+                    gradualProteinTargetG = 120,
                     dailyStepTarget = 10000
                 )
             }
@@ -236,7 +236,7 @@ object ApexSeeder {
             CoachMemoryEntity(
                 7,
                 "training",
-                "InBody 260S (2027-01-02): 157cm, Age 22, 78.4kg, SMM 24.7kg, Body Fat 33.9kg (43.2%), Visceral Fat Level 17, WHR 1.01, BMR 1332 kcal, Legs UNDER-muscled (6.51/6.53kg). Plan: 1500 kcal / 115g P / 10k steps + 6-day Cult Elite 2x-Legs + Zone-2 Cycling/Incline Walk (Mon Pull+Cardio, Tue Legs A Quads/Glutes, Wed Chest/Shoulders+Cardio, Thu Legs B Hamstrings/Glutes/Calves, Fri Upper Pull+Cycling, Sat Upper Push+Zone-2 Cardio, Sun Rest).",
+                "InBody 260S (2027-01-02) RECALCULATED for true height 167cm (sheet mis-entered 157cm): Age 22, 78.4kg, BMI 28.1 (not 31.8), est. FFM ~50kg, est. SMM ~28kg, est. Body Fat ~28.4kg (~36%, not 43.2%), est. Visceral Fat ~12–14 (still high; WHR 1.01), BMR ~1450–1720 kcal. Plan: 1700 kcal / 120g P / 10k steps + 6-day Cult Elite 2x-Legs (Tue & Thu) + Zone-2 Cycling/Incline Walk.",
                 today
             )
         )
