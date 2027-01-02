@@ -340,16 +340,17 @@ fun TodayScreen(
         }
 
         if (todaySection == 0) {
-            // COMMAND VIEW: Smart Gym vs Non-Gym Run Banner + Water HUD + Diet Banner + Quick Vault/Check-in
+            // COMMAND VIEW: Smart Gym vs Rest Banner (with Today's Exact Cardio Prescription!)
             item {
+                val todayCardio = WorkoutEngine.dailyCardioPlan(dow)
                 if (isStrengthDay) {
                     IllustratedBannerCard(
                         imageRes = R.drawable.banner_workout,
-                        tag = if (prof.gymConfirmed) "CULT ELITE · 6-DAY ANTI-RUSH" else "HOME PULL-UP BAR · STRENGTH",
+                        tag = if (prof.gymConfirmed) "CULT ELITE · 6-DAY PPL×2" else "HOME PULL-UP BAR · STRENGTH",
                         tagColor = ApexColors.Amber,
-                        title = todayTemplate?.dayName ?: "Anti-Rush Strength Session",
-                        subtitle = todayTemplate?.warmupNotes ?: "Calf-resilient warmup · Animated form GIFs ready",
-                        badgeRight = "${todayTemplate?.estimatedMinutes ?: 40} MIN",
+                        title = todayTemplate?.dayName ?: "Cult Elite Strength Session",
+                        subtitle = "Cardio (${todayCardio.durationMin}m · ${todayCardio.estKcalRange}): ${todayCardio.inclineWalkSpec} OR ${todayCardio.cyclingSpec}",
+                        badgeRight = "${todayTemplate?.estimatedMinutes ?: 55} MIN",
                         onClick = { onNavigateToTool("workout") }
                     ) {
                         Button(
@@ -361,27 +362,23 @@ fun TodayScreen(
                             onClick = { onNavigateToTool("running") },
                             border = BorderStroke(1.dp, ApexColors.Bone.copy(alpha = 0.6f)),
                             shape = RoundedCornerShape(10.dp)
-                        ) { Text("Run / Sync", color = ApexColors.Bone, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                        ) { Text("Log Cardio", color = ApexColors.Bone, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                     }
                 } else {
                     IllustratedBannerCard(
                         imageRes = R.drawable.banner_running,
-                        tag = if (isNonGymRunDay) "NON-GYM DAY · OPTIONAL RUN/WALK" else "ACTIVE RECOVERY DAY",
+                        tag = "MONDAY FULL REST · NEAT RECOVERY",
                         tagColor = ApexColors.Gold,
-                        title = if (isNonGymRunDay) "Gradual Run / Walk (Calf-Safe)" else "Recovery & Easy Steps",
-                        subtitle = if (isNonGymRunDay) {
-                            "Optional running — if calves feel >3/10, swap to a 30m brisk walk (counts 100%). Sync Samsung Health or log manually."
-                        } else {
-                            "Protect leg & tendon recovery (8k easy steps + hydration). Next strength session ready."
-                        },
-                        badgeRight = if (isNonGymRunDay) "20–30 MIN" else "RECOVERY",
+                        title = todayCardio.headline,
+                        subtitle = "${todayCardio.inclineWalkSpec} · ${todayCardio.whyNote}",
+                        badgeRight = "10K STEPS",
                         onClick = { onNavigateToTool("running") }
                     ) {
                         Button(
                             onClick = { onNavigateToTool("running") },
                             colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Amber),
                             shape = RoundedCornerShape(10.dp)
-                        ) { Text("▶ SYNC / LOG RUN", color = ApexColors.Obsidian, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp) }
+                        ) { Text("▶ LOG WALK / CARDIO", color = ApexColors.Obsidian, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp) }
                         OutlinedButton(
                             onClick = { onNavigateToTool("workout") },
                             border = BorderStroke(1.dp, ApexColors.Bone.copy(alpha = 0.6f)),

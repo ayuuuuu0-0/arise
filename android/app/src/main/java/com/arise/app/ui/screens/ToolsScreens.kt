@@ -316,6 +316,24 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
                     onClick = {}
                 )
             }
+            // Exact Daily Fat-Loss Cardio Prescription (Incline Walk / Cycling / Elliptical)
+            item {
+                val cardio = WorkoutEngine.dailyCardioPlan(tmpl.dayOfWeek)
+                RpgHudFrame(accentColor = ApexColors.Gold) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        SystemTagPill("POST-LIFT CARDIO · ${cardio.durationMin} MIN", ApexColors.Gold)
+                        Text("${cardio.estKcalRange} · ♥ ${cardio.targetHrBpm}", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ApexColors.Emerald)
+                    }
+                    Text(cardio.headline, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = ApexColors.TextPrimary)
+                    Text(
+                        "• ${cardio.inclineWalkSpec}\n• ${cardio.cyclingSpec}\n• ${cardio.ellipticalSpec}",
+                        fontSize = 11.5.sp,
+                        color = ApexColors.TextSecondary,
+                        lineHeight = 17.sp
+                    )
+                    Text(cardio.whyNote, fontSize = 10.5.sp, color = ApexColors.Amber)
+                }
+            }
         }
 
         if (restSecondsLeft > 0) {
@@ -481,12 +499,18 @@ private fun RunningToolScreen(vm: ApexViewModel) {
         }
     }
 
-    val runTypes = listOf("walk" to "Walk", "run_walk" to "Run/Walk", "easy_run" to "Run", "cycling" to "Cycling")
+    val runTypes = listOf(
+        "incline_walk" to "Incline",
+        "cycling" to "Cycling",
+        "elliptical" to "Elliptical",
+        "run_walk" to "Run/Walk"
+    )
     val intensities = listOf("easy" to "Easy", "medium" to "Medium", "hard" to "Hard")
-    var selectedTypeIdx by rememberSaveable { mutableIntStateOf(3) } // Default easy access to Cycling / Cardio
+    val todayCardio = remember { WorkoutEngine.dailyCardioPlan(LocalDate.now().dayOfWeek.value) }
+    var selectedTypeIdx by rememberSaveable { mutableIntStateOf(0) } // Default to Incline Walk / Machine Cardio
     var selectedIntensityIdx by rememberSaveable { mutableIntStateOf(1) } // Medium default
     var distStr by rememberSaveable { mutableStateOf("") }
-    var durStr by rememberSaveable { mutableStateOf("25") }
+    var durStr by rememberSaveable { mutableStateOf(todayCardio.durationMin.toString()) }
     var avgHrStr by rememberSaveable { mutableStateOf("") }
     var maxHrStr by rememberSaveable { mutableStateOf("") }
     var effort by remember { mutableFloatStateOf(6f) }
@@ -494,13 +518,13 @@ private fun RunningToolScreen(vm: ApexViewModel) {
     var notes by remember { mutableStateOf("") }
 
     val selectedTypeKey = runTypes[selectedTypeIdx].first
-    val isCycling = selectedTypeKey == "cycling"
+    val isMachineCardio = selectedTypeKey in setOf("cycling", "incline_walk", "elliptical")
     val selectedIntensityKey = intensities[selectedIntensityIdx].first
     val parsedDist = distStr.toFloatOrNull() ?: 0f
     val parsedDur = durStr.toIntOrNull() ?: 0
-    val cyclingEstKcal = if (isCycling && parsedDur > 0) WorkoutEngine.estimateCyclingKcal(parsedDur, selectedIntensityKey, userWeightKg) else 0
-    val cyclingRunEqKm = if (isCycling && parsedDur > 0) WorkoutEngine.cyclingToEquivalentRunKm(parsedDur, selectedIntensityKey, userWeightKg) else 0f
-    val livePaceStr = if (!isCycling && parsedDist > 0.05f && parsedDur > 0) {
+    val machineEstKcal = if (isMachineCardio && parsedDur > 0) WorkoutEngine.estimateCardioKcal(selectedTypeKey, parsedDur, selectedIntensityKey, userWeightKg) else 0
+    val machineRunEqKm = if (isMachineCardio && parsedDur > 0) WorkoutEngine.cardioToEquivalentRunKm(selectedTypeKey, parsedDur, selectedIntensityKey, userWeightKg) else 0f
+    val livePaceStr = if (!isMachineCardio && parsedDist > 0.05f && parsedDur > 0) {
         val paceMin = parsedDur.toFloat() / parsedDist
         val mins = paceMin.toInt()
         val secs = ((paceMin - mins) * 60).toInt()
@@ -515,13 +539,29 @@ private fun RunningToolScreen(vm: ApexViewModel) {
         item {
             IllustratedBannerCard(
                 imageRes = R.drawable.banner_running,
-                tag = "CARDIO · RUN, WALK & CYCLING",
+                tag = "ZONE-2 FAT LOSS · INCLINE · BIKE · ELLIPTICAL",
                 tagColor = ApexColors.Gold,
-                title = "Burn Fat & Protect Calves",
-                subtitle = rec,
+                title = todayCardio.headline,
+                subtitle = "${todayCardio.durationMin}m · ${todayCardio.estKcalRange} · ♥ ${todayCardio.targetHrBpm} · ${todayCardio.whyNote}",
                 compact = true,
                 onClick = {}
             )
+        }
+
+        // Exact Machine Settings for Today
+        item {
+            RpgHudFrame(accentColor = ApexColors.Gold) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    SystemTagPill("TODAY'S EXACT CARDIO SETTINGS", ApexColors.Gold)
+                    Text("${todayCardio.durationMin} MIN", fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = ApexColors.Amber)
+                }
+                Text(
+                    "• ${todayCardio.inclineWalkSpec}\n• ${todayCardio.cyclingSpec}\n• ${todayCardio.ellipticalSpec}",
+                    fontSize = 12.sp,
+                    color = ApexColors.TextPrimary,
+                    lineHeight = 18.sp
+                )
+            }
         }
 
         // Weekly Schedule Plan Card (Cult Elite 6-Day Anti-Rush Shred Split!)
@@ -607,13 +647,13 @@ private fun RunningToolScreen(vm: ApexViewModel) {
             }
         }
 
-        // Manual Entry Prompt (Cycling w/ kcal->run eq., or Run/Walk w/ Pace & Heart Rate)
+        // Manual Entry Prompt (Incline Walk, Cycling, Elliptical w/ kcal->run eq., or Run/Walk)
         item {
             RpgHudFrame(accentColor = ApexColors.Gold) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    SystemTagPill(if (isCycling) "CYCLING CARDIO LOG" else "MANUAL RUN / WALK LOG", ApexColors.Gold)
+                    SystemTagPill(if (isMachineCardio) "GYM CARDIO LOG" else "MANUAL RUN / WALK LOG", ApexColors.Gold)
                     Text(
-                        if (isCycling) "~$cyclingEstKcal kcal · ≈${"%.1f".format(cyclingRunEqKm)} km run" else "Pace: $livePaceStr",
+                        if (isMachineCardio) "~$machineEstKcal kcal · ≈${"%.1f".format(machineRunEqKm)} km run" else "Pace: $livePaceStr",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -626,9 +666,9 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                     onSelect = { selectedTypeIdx = it },
                     accentColor = ApexColors.Bone
                 )
-                if (isCycling) {
+                if (isMachineCardio) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Intensity (distance optional — auto-converts to run eq.)", fontSize = 11.sp, color = ApexColors.TextSecondary)
+                        Text("Intensity (distance optional — auto-converts to kcal & run eq.)", fontSize = 11.sp, color = ApexColors.TextSecondary)
                         ApexSegmentedBar(
                             labels = intensities.map { it.second },
                             selectedIndex = selectedIntensityIdx,
@@ -641,8 +681,8 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                     OutlinedTextField(
                         value = distStr,
                         onValueChange = { distStr = it },
-                        label = { Text(if (isCycling) "Dist km (opt.)" else "Distance (km)") },
-                        placeholder = { Text(if (isCycling) "optional" else "e.g. 2.5") },
+                        label = { Text(if (isMachineCardio) "Dist km (opt.)" else "Distance (km)") },
+                        placeholder = { Text(if (isMachineCardio) "optional" else "e.g. 2.5") },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
@@ -651,18 +691,18 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                     OutlinedTextField(value = durStr, onValueChange = { durStr = it }, label = { Text("Time (min)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = avgHrStr, onValueChange = { avgHrStr = it }, label = { Text("Avg HR (bpm)") }, placeholder = { Text("e.g. 146") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
-                    OutlinedTextField(value = maxHrStr, onValueChange = { maxHrStr = it }, label = { Text("Max HR (bpm)") }, placeholder = { Text("e.g. 168") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(value = avgHrStr, onValueChange = { avgHrStr = it }, label = { Text("Avg HR (bpm)") }, placeholder = { Text("e.g. 138") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), shape = RoundedCornerShape(10.dp))
+                    OutlinedTextField(value = maxHrStr, onValueChange = { maxHrStr = it }, label = { Text("Max HR (bpm)") }, placeholder = { Text("e.g. 155") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), shape = RoundedCornerShape(10.dp))
                 }
                 ApexSliderRow("Perceived Effort", "${effort.toInt()}/10", effort, 1f..10f, { effort = it }, ApexColors.Amber)
                 ApexSliderRow("Calf Discomfort (≥7 triggers pause)", "${calf.toInt()}/10", calf, 0f..10f, { calf = it }, if (calf >= 7f) ApexColors.Coral else ApexColors.Emerald)
-                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp))
+                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes (e.g. 10% incline @ 5 km/h)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp))
                 Button(
                     onClick = {
                         vm.logRunSession(
                             type = selectedTypeKey,
-                            distanceKm = if (isCycling) (distStr.toFloatOrNull() ?: 0f) else (distStr.toFloatOrNull() ?: 2f),
-                            durationMin = durStr.toIntOrNull() ?: 20,
+                            distanceKm = if (isMachineCardio) (distStr.toFloatOrNull() ?: 0f) else (distStr.toFloatOrNull() ?: 2f),
+                            durationMin = durStr.toIntOrNull() ?: todayCardio.durationMin,
                             effort = effort.toInt(),
                             calfDiscomfort = calf.toInt(),
                             notes = notes,
@@ -677,7 +717,7 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = ApexColors.Amber)
                 ) {
                     Text(
-                        if (isCycling) "Log Cycling (~$cyclingEstKcal kcal)" else "Log Run / Walk Session",
+                        if (isMachineCardio) "Log ${runTypes[selectedTypeIdx].second} (~$machineEstKcal kcal)" else "Log Run / Walk Session",
                         color = ApexColors.Obsidian,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -686,14 +726,21 @@ private fun RunningToolScreen(vm: ApexViewModel) {
         }
 
         items(runs.take(10)) { r ->
+            val isMach = r.sessionType in setOf("cycling", "incline_walk", "elliptical")
+            val machLabel = when (r.sessionType) {
+                "incline_walk" -> "INCLINE WALK"
+                "elliptical" -> "ELLIPTICAL"
+                "cycling" -> "CYCLING"
+                else -> r.sessionType.uppercase()
+            }
             Card(colors = CardDefaults.cardColors(containerColor = ApexColors.CardDark), border = BorderStroke(1.dp, ApexColors.CardBorder), shape = RoundedCornerShape(14.dp)) {
                 Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        val headline = if (r.sessionType == "cycling") {
-                            if (r.distanceKm > 0.05f) "CYCLING · ${r.durationMinutes}m (${"%.1f".format(r.distanceKm)} km)"
-                            else "CYCLING · ${r.durationMinutes}m"
+                        val headline = if (isMach) {
+                            if (r.distanceKm > 0.05f) "$machLabel · ${r.durationMinutes}m (${"%.1f".format(r.distanceKm)} km)"
+                            else "$machLabel · ${r.durationMinutes}m"
                         } else {
-                            "${r.sessionType.uppercase()} · ${"%.2f".format(r.distanceKm)} km in ${r.durationMinutes}m"
+                            "$machLabel · ${"%.2f".format(r.distanceKm)} km in ${r.durationMinutes}m"
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(headline, fontWeight = FontWeight.Bold, color = ApexColors.TextPrimary, fontSize = 13.sp)
@@ -704,7 +751,7 @@ private fun RunningToolScreen(vm: ApexViewModel) {
                             }
                         }
                         val hrLabel = r.avgHeartRateBpm?.let { " · ♥ $it bpm" + (r.maxHeartRateBpm?.let { m -> " (max $m)" } ?: "") } ?: ""
-                        val detail = if (r.sessionType == "cycling") {
+                        val detail = if (isMach) {
                             "${r.dateIso} · ${r.notes.ifBlank { "Effort ${r.perceivedEffort}/10" }}$hrLabel"
                         } else {
                             "${r.dateIso} · Pace ${"%.1f".format(r.paceMinPerKm)} min/km$hrLabel · Calf ${r.calfDiscomfort}/10"

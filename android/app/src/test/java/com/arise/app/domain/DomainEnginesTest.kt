@@ -124,7 +124,12 @@ class DomainEnginesTest {
         // Zero-distance cycling must NOT corrupt next run distance recommendation!
         val onlyCycling = listOf(RunSessionEntity(1, "2026-12-31", "cycling", 0f, 30, 0f, 6, calfDiscomfort = 1, "Medium cycling", 22))
         val rec = WorkoutEngine.recommendRunSession(onlyCycling)
-        assertTrue("Expected cycling-safe re-entry text, got: $rec", rec.contains("Medium Cycling"))
+        assertTrue("Expected Zone-2 re-entry text, got: $rec", rec.contains("Incline Walk"))
+
+        // Verify daily cardio plan exists for all 7 days (lighter on Thu/Sun Leg Days, highest on Sat)
+        assertEquals(12, WorkoutEngine.dailyCardioPlan(4).durationMin)
+        assertEquals(12, WorkoutEngine.dailyCardioPlan(7).durationMin)
+        assertEquals(30, WorkoutEngine.dailyCardioPlan(6).durationMin)
     }
 
     @Test

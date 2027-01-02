@@ -292,36 +292,147 @@ object WorkoutEngine {
         return NextTarget(avgWeight, (minReps + 1).coerceAtMost(exercise.repRangeMax), "Keep load steady (${avgWeight}kg) and aim for +1 clean rep per set.")
     }
 
-    fun estimateCyclingKcal(durationMin: Int, intensity: String, weightKg: Float = 76.7f): Int {
-        val met = when (intensity.lowercase()) {
-            "easy" -> 5.5f
-            "hard" -> 10.0f
-            else -> 7.5f // medium
+    data class CardioPrescription(
+        val dayOfWeek: Int,
+        val headline: String,
+        val durationMin: Int,
+        val targetHrBpm: String,
+        val estKcalRange: String,
+        val inclineWalkSpec: String,
+        val cyclingSpec: String,
+        val ellipticalSpec: String,
+        val whyNote: String
+    )
+
+    fun dailyCardioPlan(dayOfWeek: Int): CardioPrescription = when (dayOfWeek) {
+        1 -> CardioPrescription(
+            dayOfWeek = 1,
+            headline = "Mon Rest · NEAT Steps Only",
+            durationMin = 30,
+            targetHrBpm = "100–115 bpm",
+            estKcalRange = "~220 kcal",
+            inclineWalkSpec = "Outdoor easy walk · 30–40m (~5.0 km/h) or 10,000 steps",
+            cyclingSpec = "Rest day — skip hard cardio so legs & CNS recover",
+            ellipticalSpec = "Optional 15m very light mobility spin only if stiff",
+            whyNote = "Zero Monday gym rush; low cortisol helps visceral fat drop."
+        )
+        2 -> CardioPrescription(
+            dayOfWeek = 2,
+            headline = "Tue Pull A · 20m Zone-2 Fat Burn",
+            durationMin = 20,
+            targetHrBpm = "125–145 bpm",
+            estKcalRange = "~190–220 kcal",
+            inclineWalkSpec = "Treadmill: Incline 8–10% · Speed 4.8–5.2 km/h (no holding rails!)",
+            cyclingSpec = "Bike: Medium Resistance (Lvl 6–8) · 75–85 RPM",
+            ellipticalSpec = "Elliptical: Resistance Lvl 6–8 · Steady stride",
+            whyNote = "Done right after lifting when glycogen is lower — maximizes fat oxidation."
+        )
+        3 -> CardioPrescription(
+            dayOfWeek = 3,
+            headline = "Wed Push A · 20m Zone-2 Fat Burn",
+            durationMin = 20,
+            targetHrBpm = "125–145 bpm",
+            estKcalRange = "~190–220 kcal",
+            inclineWalkSpec = "Treadmill: Incline 9–10% · Speed 4.8–5.2 km/h",
+            cyclingSpec = "Bike: Medium Resistance (Lvl 6–8) · 75–85 RPM",
+            ellipticalSpec = "Elliptical: Resistance Lvl 7–8 · Low impact before Thu Legs",
+            whyNote = "Low-impact Zone-2 keeps legs fresh for Thursday's Leg Day."
+        )
+        4 -> CardioPrescription(
+            dayOfWeek = 4,
+            headline = "Thu Legs A · 12m Easy Recovery Flush",
+            durationMin = 12,
+            targetHrBpm = "115–130 bpm",
+            estKcalRange = "~95–115 kcal",
+            inclineWalkSpec = "Treadmill: Light 3–4% Incline · Speed 4.5 km/h",
+            cyclingSpec = "Bike: Low Resistance (Lvl 3–4) · 70 RPM (best post-leg flush!)",
+            ellipticalSpec = "Elliptical: Easy Lvl 4 · Smooth cooldown",
+            whyNote = "Short easy spin clears soreness without stealing leg muscle growth."
+        )
+        5 -> CardioPrescription(
+            dayOfWeek = 5,
+            headline = "Fri Pull B · 25m Visceral Fat Burn",
+            durationMin = 25,
+            targetHrBpm = "130–145 bpm",
+            estKcalRange = "~240–275 kcal",
+            inclineWalkSpec = "Treadmill: Incline 10–12% · Speed 4.5–5.0 km/h",
+            cyclingSpec = "Bike: Medium-Hard (Lvl 8–9) · 78–85 RPM",
+            ellipticalSpec = "Elliptical: Resistance Lvl 8 · Full arm + leg drive",
+            whyNote = "Sustained 25m Zone-2 directly targets deep visceral belly fat."
+        )
+        6 -> CardioPrescription(
+            dayOfWeek = 6,
+            headline = "Sat Push B · 30m Max Fat-Burn Session",
+            durationMin = 30,
+            targetHrBpm = "130–148 bpm",
+            estKcalRange = "~285–330 kcal",
+            inclineWalkSpec = "Treadmill: Incline 10–12% · Speed 4.8–5.2 km/h (30m or split 15m+15m)",
+            cyclingSpec = "Bike: Medium-Hard (Lvl 8–9) · 80 RPM (30m)",
+            ellipticalSpec = "Elliptical: Resistance Lvl 8–9 · 30m steady burn",
+            whyNote = "Biggest weekly cardio burn! Split 15m Incline Walk + 15m Cycling/Elliptical if bored."
+        )
+        else -> CardioPrescription(
+            dayOfWeek = 7,
+            headline = "Sun Legs B · 12m Easy Recovery Flush",
+            durationMin = 12,
+            targetHrBpm = "115–130 bpm",
+            estKcalRange = "~95–115 kcal",
+            inclineWalkSpec = "Treadmill: Light 3–4% Incline · Speed 4.5 km/h",
+            cyclingSpec = "Bike: Low Resistance (Lvl 3–4) · 70 RPM (best post-leg flush!)",
+            ellipticalSpec = "Elliptical: Easy Lvl 4 · Smooth cooldown",
+            whyNote = "Protects leg recovery before Sunday PG Chicken Curry + Monday Full Rest!"
+        )
+    }
+
+    fun estimateCardioKcal(type: String, durationMin: Int, intensity: String, weightKg: Float = 78.4f): Int {
+        val met = when (type.lowercase()) {
+            "incline_walk" -> when (intensity.lowercase()) {
+                "easy" -> 5.5f
+                "hard" -> 8.8f
+                else -> 7.2f // 9-12% incline @ 4.8-5.0 km/h
+            }
+            "elliptical" -> when (intensity.lowercase()) {
+                "easy" -> 5.5f
+                "hard" -> 9.5f
+                else -> 7.5f // medium resistance Lvl 7-8
+            }
+            else -> when (intensity.lowercase()) { // cycling
+                "easy" -> 5.5f
+                "hard" -> 10.0f
+                else -> 7.5f // medium cycling
+            }
         }
         return (met * weightKg.coerceIn(40f, 150f) * (durationMin.coerceAtLeast(1) / 60f)).roundToInt()
     }
 
+    fun estimateCyclingKcal(durationMin: Int, intensity: String, weightKg: Float = 78.4f): Int =
+        estimateCardioKcal("cycling", durationMin, intensity, weightKg)
+
     /**
-     * Converts estimated cycling calories to equivalent running km (~1.0 kcal/kg/km)
-     * so users can compare cycling without tracking exact distance!
+     * Converts estimated machine cardio calories to equivalent running km (~1.0 kcal/kg/km)
+     * so users can compare cycling / incline walk / elliptical without tracking exact distance!
      */
-    fun cyclingToEquivalentRunKm(durationMin: Int, intensity: String, weightKg: Float = 76.7f): Float {
-        val kcal = estimateCyclingKcal(durationMin, intensity, weightKg)
+    fun cardioToEquivalentRunKm(type: String, durationMin: Int, intensity: String, weightKg: Float = 78.4f): Float {
+        val kcal = estimateCardioKcal(type, durationMin, intensity, weightKg)
         val eq = kcal / weightKg.coerceIn(40f, 150f)
         return (eq * 10f).roundToInt() / 10f
     }
 
+    fun cyclingToEquivalentRunKm(durationMin: Int, intensity: String, weightKg: Float = 78.4f): Float =
+        cardioToEquivalentRunKm("cycling", durationMin, intensity, weightKg)
+
     fun recommendRunSession(recentRuns: List<RunSessionEntity>): String {
-        val lastRun = recentRuns.firstOrNull { it.sessionType != "cycling" && it.distanceKm > 0.1f }
-            ?: return "Cardio Re-entry: 15–20m Medium Cycling (no distance needed!) or 20m Brisk Walk + 4×(1m jog / 2m walk). Stop if calves > 4/10."
+        val machineTypes = setOf("cycling", "incline_walk", "elliptical")
+        val lastRun = recentRuns.firstOrNull { it.sessionType !in machineTypes && it.distanceKm > 0.1f }
+            ?: return "Zone-2 Fat Loss: 20–30m Incline Walk (10% @ 5 km/h), Medium Cycling, or Elliptical (HR 125–145 bpm). Zero distance needed!"
         if (lastRun.calfDiscomfort >= 7) {
-            return "Safety Pause: Last calf discomfort was ${lastRun.calfDiscomfort}/10. Switch to low-impact Cycling or walking and consider a physio check if pain persists."
+            return "Safety Pause: Last calf discomfort was ${lastRun.calfDiscomfort}/10. Switch to low-impact Cycling/Elliptical and consider a physio check if pain persists."
         }
         if (lastRun.calfDiscomfort >= 4) {
-            return "Hold Volume: Keep easy 2.0–2.5 km run/walk or 20m Medium Cycling today. Add slow calf raises on Thu."
+            return "Hold Volume: Keep easy 2.0–2.5 km run/walk or 20m Incline Walk / Cycling today."
         }
         val nextDist = (lastRun.distanceKm + 0.5f).coerceAtMost(5.0f)
-        return "Gradual Build: Aim for ${"%.1f".format(nextDist)} km easy run OR 20–25m Medium Cycling (RPE 6/10)."
+        return "Gradual Build: ${"%.1f".format(nextDist)} km easy run OR today's prescribed Zone-2 Incline Walk / Cycling / Elliptical."
     }
 }
 

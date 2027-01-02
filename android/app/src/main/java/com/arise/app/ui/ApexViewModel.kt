@@ -294,19 +294,25 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
         intensity: String = "medium"
     ) {
         viewModelScope.launch {
-            val isCycling = type == "cycling"
-            val wtKg = db.userProfileDao().getProfile()?.currentWeightKg ?: 76.7f
-            val estKcal = if (isCycling) WorkoutEngine.estimateCyclingKcal(durationMin, intensity, wtKg) else 0
-            val eqRunKm = if (isCycling) WorkoutEngine.cyclingToEquivalentRunKm(durationMin, intensity, wtKg) else 0f
-            val safeDist = if (isCycling && distanceKm <= 0.05f) 0f else distanceKm
+            val isMachineCardio = type in setOf("cycling", "incline_walk", "elliptical")
+            val wtKg = db.userProfileDao().getProfile()?.currentWeightKg ?: 78.4f
+            val estKcal = if (isMachineCardio) WorkoutEngine.estimateCardioKcal(type, durationMin, intensity, wtKg) else 0
+            val eqRunKm = if (isMachineCardio) WorkoutEngine.cardioToEquivalentRunKm(type, durationMin, intensity, wtKg) else 0f
+            val safeDist = if (isMachineCardio && distanceKm <= 0.05f) 0f else distanceKm
             val pace = if (safeDist > 0.05f) durationMin / safeDist else 0f
-            val xp = if (isCycling) {
+            val xp = if (isMachineCardio) {
                 (12 + (durationMin / 3)).coerceAtMost(30)
             } else {
                 (12 + (safeDist * 3).toInt()).coerceAtMost(30)
             }
-            val finalNotes = if (isCycling) {
-                val base = "${intensity.replaceFirstChar { it.uppercase() }} cycling · ~$estKcal kcal (≈${"%.1f".format(eqRunKm)} km run eq.)"
+            val prettyType = when (type) {
+                "incline_walk" -> "Incline Walk"
+                "elliptical" -> "Elliptical"
+                "cycling" -> "Cycling"
+                else -> "Run/Walk"
+            }
+            val finalNotes = if (isMachineCardio) {
+                val base = "${intensity.replaceFirstChar { it.uppercase() }} $prettyType · ~$estKcal kcal (≈${"%.1f".format(eqRunKm)} km run eq.)"
                 if (notes.isBlank()) base else "$base · $notes"
             } else notes
             db.workoutDao().insertRunSession(
@@ -325,15 +331,15 @@ class ApexViewModel(application: Application) : AndroidViewModel(application) {
                     source = "manual"
                 )
             )
-            val xpLabel = if (isCycling) {
-                "Cycling: ${durationMin}m ${intensity} (~$estKcal kcal)"
+            val xpLabel = if (isMachineCardio) {
+                "$prettyType: ${durationMin}m $intensity (~$estKcal kcal)"
             } else {
                 "Run/Walk: ${"%.1f".format(safeDist)} km"
             }
             awardXp(xp, "endurance", xpLabel)
             if (runSessions.value.size >= 2) unlockAchievement("ach_calf_care")
             _statusToast.value = when {
-                isCycling -> "Cycling logged (+$xp XP · ~$estKcal kcal ≈ ${"%.1f".format(eqRunKm)} km run)"
+                isMachineCardio -> "$prettyType logged (+$xp XP · ~$estKcal kcal ≈ ${"%.1f".format(eqRunKm)} km run)"
                 calfDiscomfort >= 7 -> "Run logged — Calf discomfort $calfDiscomfort/10 is high. Prioritize rest & consider physio check."
                 else -> "Run/Walk logged (+$xp XP)"
             }
