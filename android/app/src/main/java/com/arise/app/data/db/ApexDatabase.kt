@@ -145,14 +145,14 @@ object ApexSeeder {
             db.userProfileDao().upsert(UserProfileEntity())
         } else {
             var updatedProf = existingProfile
-            if (updatedProf.heightCm != 167 || updatedProf.dailyCalorieTarget != 1700 || updatedProf.gradualProteinTargetG < 120) {
+            if (updatedProf.heightCm != 165 || updatedProf.dailyCalorieTarget != 1650 || updatedProf.targetWeightKg != 63.0f) {
                 updatedProf = updatedProf.copy(
                     age = 22,
-                    heightCm = 167,
+                    heightCm = 165,
                     currentWeightKg = 78.4f,
-                    targetWeightKg = 65.0f,
+                    targetWeightKg = 63.0f,
                     primaryGoal = "Drop Visceral Fat & Build Leg Muscle",
-                    dailyCalorieTarget = 1700,
+                    dailyCalorieTarget = 1650,
                     gradualProteinTargetG = 120,
                     dailyStepTarget = 10000
                 )
@@ -236,7 +236,7 @@ object ApexSeeder {
             CoachMemoryEntity(
                 7,
                 "training",
-                "InBody 260S (2027-01-02) RECALCULATED for 167cm: Age 22, 78.4kg, BMI 28.1, est. FFM ~50kg, SMM ~28kg, PBF ~36%, est. Visceral Fat ~12–14 (WHR 1.01), BMR ~1450–1720 kcal. Plan: 1700 kcal / 120g P / 10k steps + 6-day Cult Elite PPL×2 (Mon FULL REST; Tue/Fri Pull+Z2, Wed/Sat Push+Z2, Thu/Sun Legs — exact 72h recovery per muscle!).",
+                "InBody 260S (2027-01-02) RECALCULATED conservatively for 165cm (sheet mis-entered 157cm): Age 22, 78.4kg, BMI 28.8, est. FFM ~49.1kg, SMM ~27.3kg, BFM ~29.3kg (~37.4%), est. Visceral Fat ~14 (WHR 1.01), BMR 1431–1710 kcal. Plan: 1650 kcal / 120g P / 10k steps + 6-day Cult Elite PPL×2 (Mon FULL REST; Tue/Fri Pull+Z2, Wed/Sat Push+Z2, Thu/Sun Legs).",
                 today
             )
         )

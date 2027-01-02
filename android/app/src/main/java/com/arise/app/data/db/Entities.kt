@@ -8,9 +8,9 @@ data class UserProfileEntity(
     @PrimaryKey val id: Int = 1,
     val displayName: String = "Challenger",
     val age: Int = 22,
-    val heightCm: Int = 167, // Corrected barefoot height (166–168 cm; InBody sheet mis-entered 157 cm)
+    val heightCm: Int = 165, // Conservative barefoot height (165 cm; InBody sheet mis-entered 157 cm)
     val currentWeightKg: Float = 78.4f, // InBody 260S baseline (2027-01-02)
-    val targetWeightKg: Float = 65.0f, // Lean athletic target for 167 cm (~14–16% BF, SMM ~30 kg)
+    val targetWeightKg: Float = 63.0f, // Lean athletic target for 165 cm (~14–16% BF, SMM ~29–30 kg)
     val primaryGoal: String = "Drop Visceral Fat & Build Leg Muscle",
     val gymConfirmed: Boolean = true, // Cult Elite active!
     val gymName: String = "Cult Elite (Active)",
@@ -20,8 +20,8 @@ data class UserProfileEntity(
     val officeLunchTime: String = "13:30",
     val vegDaysCsv: String = "2,6", // Tuesday, Saturday strictly vegetarian
     val hasWheyProtein: Boolean = false,
-    val gradualProteinTargetG: Int = 120, // ~2.4g/kg FFM (~50 kg) to build legs while cutting belly fat
-    val dailyCalorieTarget: Int = 1700, // Calibrated for 167 cm, 78.4 kg, Age 22 (~550 kcal deficit)
+    val gradualProteinTargetG: Int = 120, // ~2.45g/kg FFM (~49.1 kg) to build legs while cutting belly fat
+    val dailyCalorieTarget: Int = 1650, // Conservative cut for 165 cm, 78.4 kg, Age 22 (~550 kcal deficit)
     val dailyWaterLiters: Float = 4.0f,
     val dailyStepTarget: Int = 10000, // High-NEAT visceral fat burner
     val sleepTargetTime: String = "23:00",
