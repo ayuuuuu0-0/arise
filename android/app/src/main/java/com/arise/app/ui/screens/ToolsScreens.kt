@@ -246,12 +246,13 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
             item {
                 val labels = modeTemplates.mapIndexed { idx, t ->
                     when (t.dayOfWeek) {
-                        1 -> "Mon · Pull+Z2"
-                        2 -> "Tue · Legs A"
-                        3 -> "Wed · Chest+Z2"
-                        4 -> "Thu · Legs B"
+                        1 -> "Mon · Pull"
+                        2 -> "Tue · Pull+Z2"
+                        3 -> "Wed · Push+Z2"
+                        4 -> "Thu · Legs A"
                         5 -> "Fri · Pull+Z2"
                         6 -> "Sat · Push+Z2"
+                        7 -> "Sun · Legs B"
                         else -> "Day ${idx + 1}"
                     }
                 }
@@ -528,19 +529,19 @@ private fun RunningToolScreen(vm: ApexViewModel) {
             RpgHudFrame(accentColor = ApexColors.Amber) {
                 SystemTagPill("CULT ELITE 6-DAY ANTI-RUSH SCHEDULE", ApexColors.Amber)
                 Text(
-                    "InBody Focus: 2×/Week Legs (Fix Under-Legs) + Zone-2 Visceral Fat Burn",
+                    "Cult Elite PPL×2: Mon Full Rest · Tue–Sun Gym (72h Recovery)",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 14.sp,
                     color = ApexColors.TextPrimary
                 )
                 Text(
-                    "• Mon: Anti-Rush Back, Pull-Ups + 15–20m Zone-2 Cycling/Incline Walk.\n" +
-                        "• Tue: Legs A (Quads, Glutes & Calves — fixes 6.5kg Under-Legs!).\n" +
-                        "• Wed: Open-Bench Chest, Shoulders + 15–20m Zone-2 Cardio.\n" +
-                        "• Thu: Legs B (Hamstrings, Glutes, Calves & Shins — 48h post-Tue).\n" +
-                        "• Fri: Upper Pull, Back & Arms + 20m Zone-2 Cycling.\n" +
-                        "• Sat: Upper Push + 25–30m Zone-2 Cycling/Incline Walk.\n" +
-                        "• Sun: Full Rest & 10,000 easy steps.",
+                    "• Mon: FULL REST & 10,000 easy steps (zero Monday gym rush!).\n" +
+                        "• Tue: Pull A (Back, Pull-Ups + 15–20m Zone-2 Cycling/Incline Walk).\n" +
+                        "• Wed: Push A (Chest, Shoulders + 15–20m Zone-2 Cardio).\n" +
+                        "• Thu: Legs A (Quads, Glutes & Calves — fixes under-muscled legs!).\n" +
+                        "• Fri: Pull B (Back, Pull-Ups & Arms + 20m Zone-2 Cycling).\n" +
+                        "• Sat: Push B (Upper Push + 25–30m Zone-2 Cycling/Incline Walk).\n" +
+                        "• Sun: Legs B (Hamstrings, Glutes & Calves + Sunday Chicken recovery!).",
                     fontSize = 12.sp,
                     color = ApexColors.TextSecondary,
                     lineHeight = 18.sp

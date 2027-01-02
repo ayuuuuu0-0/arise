@@ -408,7 +408,7 @@ class ApexNotificationReceiver : BroadcastReceiver() {
         val hasLunch = "slot_lunch" in checkedSlotIds || todayMeals.any { it.mealSlot == "lunch" }
         val hasDinner = "slot_dinner" in checkedSlotIds || todayMeals.any { it.mealSlot == "dinner" }
         val loggedWorkoutToday = db.workoutDao().getRecentSessions().any { it.dateIso == today }
-        val isStrength = dow in 1..6 // Cult Elite 6-day split (Mon–Sat), Sun Rest
+        val isStrength = dow in 2..7 // Cult Elite 6-day PPL (Tue–Sun), Mon Rest
         val activeMode = if (prof?.gymConfirmed == true) "gym" else "home"
         val todayTemplateName = db.workoutDao().getTemplatesByMode(activeMode).find { it.dayOfWeek == dow }?.dayName
             ?: "Today's Workout"
@@ -424,7 +424,7 @@ class ApexNotificationReceiver : BroadcastReceiver() {
                 val body = if (isStrength) {
                     "🏋️ $todayTemplateName + lean PG diet plan ready. Start with +500 ml water below!"
                 } else {
-                    "🛌 Sunday Recovery Day: 8k easy steps, hydration & lean Sunday Chicken dinner!"
+                    "🛌 Monday Rest Day (zero gym rush!): Hit 10k easy steps, 4L water & lean PG diet!"
                 }
                 NotificationHelper.showSafeReminder(
                     context, 401,

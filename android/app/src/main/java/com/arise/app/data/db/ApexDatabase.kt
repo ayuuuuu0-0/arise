@@ -236,7 +236,7 @@ object ApexSeeder {
             CoachMemoryEntity(
                 7,
                 "training",
-                "InBody 260S (2027-01-02) RECALCULATED for true height 167cm (sheet mis-entered 157cm): Age 22, 78.4kg, BMI 28.1 (not 31.8), est. FFM ~50kg, est. SMM ~28kg, est. Body Fat ~28.4kg (~36%, not 43.2%), est. Visceral Fat ~12–14 (still high; WHR 1.01), BMR ~1450–1720 kcal. Plan: 1700 kcal / 120g P / 10k steps + 6-day Cult Elite 2x-Legs (Tue & Thu) + Zone-2 Cycling/Incline Walk.",
+                "InBody 260S (2027-01-02) RECALCULATED for 167cm: Age 22, 78.4kg, BMI 28.1, est. FFM ~50kg, SMM ~28kg, PBF ~36%, est. Visceral Fat ~12–14 (WHR 1.01), BMR ~1450–1720 kcal. Plan: 1700 kcal / 120g P / 10k steps + 6-day Cult Elite PPL×2 (Mon FULL REST; Tue/Fri Pull+Z2, Wed/Sat Push+Z2, Thu/Sun Legs — exact 72h recovery per muscle!).",
                 today
             )
         )
@@ -290,28 +290,19 @@ object ApexSeeder {
     )
 
     private fun defaultTemplates() = listOf(
-        // 6-Day InBody Recomp & Visceral-Fat Shred Split (2x/wk Legs on Tue & Thu + Anti-Rush Mon Pull + Zone-2 Cardio!)
+        // 6-Day Cult Elite PPL×2 (Mon FULL REST — zero Monday rush! Tue–Sun Gym, 72h recovery per muscle, Legs Thu & Sun!)
         WorkoutTemplateEntity(
             "gym_fb_a",
-            "Mon Anti-Rush · Back, Pull-Ups & Zone-2 Cardio",
-            1,
-            "gym",
-            "lat_pulldown,cable_row,pullup_negatives,scapular_pullup_hang,dead_bug_plank",
-            "Beats Mon chest rush! Finish with 15–20m Zone-2 Incline Walk or Medium Cycling (visceral fat burn)",
-            55
-        ),
-        WorkoutTemplateEntity(
-            "gym_d2_tue",
-            "Tue Legs A · Quads, Glutes & Calves (Fix Under-Legs)",
+            "Tue Pull A · Back, Pull-Ups & Zone-2 Cardio",
             2,
             "gym",
-            "goblet_squat,bulgarian_split_squat,glute_bridge,standing_calf_raise,tibialis_raise",
-            "Priority #1 for InBody (Legs 6.5kg Under): 5m light spin + hip/ankle mobility. Builds metabolism!",
+            "lat_pulldown,cable_row,pullup_negatives,scapular_pullup_hang,dead_bug_plank",
+            "Fresh after Mon Rest! Finish with 15–20m Zone-2 Cycling or Incline Walk (visceral fat burn)",
             55
         ),
         WorkoutTemplateEntity(
             "gym_fb_b",
-            "Wed Open-Bench · Chest, Shoulders & Cardio",
+            "Wed Push A · Chest, Shoulders & Zone-2 Cardio",
             3,
             "gym",
             "incline_db_press,ohp_db,push_up,pike_push_up,dead_bug_plank",
@@ -320,29 +311,38 @@ object ApexSeeder {
         ),
         WorkoutTemplateEntity(
             "gym_fb_c",
-            "Thu Legs B · Hamstrings, Glutes & Lower-Leg Armor",
+            "Thu Legs A · Quads, Glutes & Calves",
             4,
             "gym",
-            "rdl_db,goblet_squat,bulgarian_split_squat,standing_calf_raise,tibialis_raise",
-            "2nd weekly leg hit (48h post-Tue): 5m brisk walk + hip hinge warmup. Drives SMM up & burns belly fat!",
+            "goblet_squat,bulgarian_split_squat,glute_bridge,standing_calf_raise,tibialis_raise",
+            "Dedicated Thu Leg Day: 5m light spin + ankle/hip mobility. Builds under-muscled legs & boosts BMR!",
             55
         ),
         WorkoutTemplateEntity(
             "gym_d5_fri",
-            "Fri Shred · Back, Pull-Ups & Zone-2 Cycling",
+            "Fri Pull B · Back, Pull-Ups & Zone-2 Cycling",
             5,
             "gym",
             "lat_pulldown,pullup_negatives,cable_row,scapular_pullup_hang,dead_bug_plank",
-            "Upper Pull + 20m Zone-2 Medium Cycling finisher (visceral fat melts fastest in Zone 2!)",
+            "72h post-Tue Pull: upper back + biceps + 20m Zone-2 Medium Cycling finisher",
             55
         ),
         WorkoutTemplateEntity(
             "gym_d6_sat",
-            "Sat Visceral Burn · Upper Push + 25m Zone-2 Cardio",
+            "Sat Push B · Upper Push + 25m Zone-2 Cardio",
             6,
             "gym",
             "incline_db_press,ohp_db,push_up,dead_bug_plank",
-            "Short crisp Push lifts + 25–30m Medium Cycling or Incline Treadmill Walk (HR 125–145 bpm)",
+            "72h post-Wed Push: crisp Push lifts + 25–30m Medium Cycling or Incline Walk (HR 125–145 bpm)",
+            55
+        ),
+        WorkoutTemplateEntity(
+            "gym_d2_tue",
+            "Sun Legs B · Hamstrings, Glutes & Lower-Leg Armor",
+            7,
+            "gym",
+            "rdl_db,goblet_squat,bulgarian_split_squat,standing_calf_raise,tibialis_raise",
+            "72h post-Thu Legs! Quiet Sunday gym + PG Chicken Curry dinner + Monday Full Rest right after!",
             55
         ),
         // Home Room Pull-Up Bar Split (Backup whenever skipping gym)

@@ -77,8 +77,8 @@ fun TodayScreen(
     val mealsTotal = nutritionPlan?.exactChecklist?.size ?: 5
 
     val activeMode = if (prof.gymConfirmed) "gym" else "home"
-    val isStrengthDay = if (activeMode == "gym") dow in 1..6 else dow in setOf(1, 3, 4) // Cult Elite 6-day split (Mon–Sat, Sun Rest)
-    val isNonGymRunDay = dow in setOf(2, 6) // Tue & Sat bonus Cycling / Run/Walk
+    val isStrengthDay = if (activeMode == "gym") dow in 2..7 else dow in setOf(1, 3, 4) // Cult Elite 6-day PPL (Tue–Sun), Mon Rest
+    val isNonGymRunDay = false // Mon is pure Rest + 10k easy steps; Tue–Sun include Zone-2 Cardio
     val todayTemplate = templates.find { it.mode == activeMode && it.dayOfWeek == dow }
         ?: templates.firstOrNull { it.mode == activeMode }
     val waterTargetMl = (prof.dailyWaterLiters * 1000f).toInt().coerceAtLeast(1500)
