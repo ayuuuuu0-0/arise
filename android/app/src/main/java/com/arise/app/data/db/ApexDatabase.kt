@@ -145,11 +145,17 @@ object ApexSeeder {
             db.userProfileDao().upsert(UserProfileEntity())
         } else {
             var updatedProf = existingProfile
-            if (updatedProf.dailyCalorieTarget == 2050) {
-                updatedProf = updatedProf.copy(dailyCalorieTarget = 1800, gradualProteinTargetG = 110)
-            }
-            if (updatedProf.currentWeightKg == 78.0f) {
-                updatedProf = updatedProf.copy(currentWeightKg = 76.7f)
+            if (updatedProf.dailyCalorieTarget >= 1800 || updatedProf.heightCm == 164 || updatedProf.age == 25) {
+                updatedProf = updatedProf.copy(
+                    age = 22,
+                    heightCm = 157,
+                    currentWeightKg = 78.4f,
+                    targetWeightKg = 58.0f,
+                    primaryGoal = "Drop Visceral Fat (17→<8) & Build Leg Muscle",
+                    dailyCalorieTarget = 1500,
+                    gradualProteinTargetG = 115,
+                    dailyStepTarget = 10000
+                )
             }
             if (updatedProf.dailyWaterLiters == 3.0f) {
                 updatedProf = updatedProf.copy(dailyWaterLiters = 4.0f)
@@ -230,7 +236,7 @@ object ApexSeeder {
             CoachMemoryEntity(
                 7,
                 "training",
-                "Cult Elite Active · 6-Day Anti-Rush Shred Split (Mon–Sat, Sun Rest): Mon = Back/Pull-Ups/Core (no chest rush), Tue = Shoulders/Core + Cycling or Run, Wed = Chest/Shoulders/Push (benches open), Thu = Dedicated Legs/Calves/Shins, Fri = Upper Pull/Back/Biceps + Cycling, Sat = Upper Push/Conditioning + Cycling/Run, Sun = Rest & 8k steps.",
+                "InBody 260S (2027-01-02): 157cm, Age 22, 78.4kg, SMM 24.7kg, Body Fat 33.9kg (43.2%), Visceral Fat Level 17, WHR 1.01, BMR 1332 kcal, Legs UNDER-muscled (6.51/6.53kg). Plan: 1500 kcal / 115g P / 10k steps + 6-day Cult Elite 2x-Legs + Zone-2 Cycling/Incline Walk (Mon Pull+Cardio, Tue Legs A Quads/Glutes, Wed Chest/Shoulders+Cardio, Thu Legs B Hamstrings/Glutes/Calves, Fri Upper Pull+Cycling, Sat Upper Push+Zone-2 Cardio, Sun Rest).",
                 today
             )
         )
@@ -284,60 +290,60 @@ object ApexSeeder {
     )
 
     private fun defaultTemplates() = listOf(
-        // 6-Day Anti-Rush Cult Elite Shred Split (Mon–Sat, Legs KEPT on Thursday, NO chest on Monday!, Sun Rest)
+        // 6-Day InBody Recomp & Visceral-Fat Shred Split (2x/wk Legs on Tue & Thu + Anti-Rush Mon Pull + Zone-2 Cardio!)
         WorkoutTemplateEntity(
             "gym_fb_a",
-            "Mon Anti-Rush · Back, Pull-Ups & Core",
+            "Mon Anti-Rush · Back, Pull-Ups & Zone-2 Cardio",
             1,
             "gym",
             "lat_pulldown,cable_row,pullup_negatives,scapular_pullup_hang,dead_bug_plank",
-            "Beats Monday chest rush! 3m incline walk + shoulder circles + 2×10s dead hangs",
-            50
+            "Beats Mon chest rush! Finish with 15–20m Zone-2 Incline Walk or Medium Cycling (visceral fat burn)",
+            55
         ),
         WorkoutTemplateEntity(
             "gym_d2_tue",
-            "Tue Shred · Shoulders, Core & Cycling",
+            "Tue Legs A · Quads, Glutes & Calves (Fix Under-Legs)",
             2,
             "gym",
-            "ohp_db,pike_push_up,tibialis_raise,dead_bug_plank",
-            "5m light spin + shoulder openers. Finish with 15–20m Medium Cycling or easy walk!",
-            45
+            "goblet_squat,bulgarian_split_squat,glute_bridge,standing_calf_raise,tibialis_raise",
+            "Priority #1 for InBody (Legs 6.5kg Under): 5m light spin + hip/ankle mobility. Builds metabolism!",
+            55
         ),
         WorkoutTemplateEntity(
             "gym_fb_b",
-            "Wed Open-Bench · Chest, Shoulders & Push",
+            "Wed Open-Bench · Chest, Shoulders & Cardio",
             3,
             "gym",
             "incline_db_press,ohp_db,push_up,pike_push_up,dead_bug_plank",
-            "Benches are free mid-week! 5m arm circles + scapular push-ups + 1 light warmup set",
-            50
+            "Benches are free mid-week! Finish with 15–20m Medium Cycling or Incline Walk",
+            55
         ),
         WorkoutTemplateEntity(
             "gym_fb_c",
-            "Thu Leg Day · Squat, Hinge & Lower-Leg Armor",
+            "Thu Legs B · Hamstrings, Glutes & Lower-Leg Armor",
             4,
             "gym",
-            "goblet_squat,rdl_db,bulgarian_split_squat,standing_calf_raise,tibialis_raise",
-            "Dedicated Thu Legs: 5m brisk walk + ankle circles + hip openers + 10 bodyweight squats",
+            "rdl_db,goblet_squat,bulgarian_split_squat,standing_calf_raise,tibialis_raise",
+            "2nd weekly leg hit (48h post-Tue): 5m brisk walk + hip hinge warmup. Drives SMM up & burns belly fat!",
             55
         ),
         WorkoutTemplateEntity(
             "gym_d5_fri",
-            "Fri Shred · Back, Pull-Ups & Arms",
+            "Fri Shred · Back, Pull-Ups & Zone-2 Cycling",
             5,
             "gym",
             "lat_pulldown,pullup_negatives,cable_row,scapular_pullup_hang,dead_bug_plank",
-            "2nd weekly Pull hit for lean V-taper + biceps! Optional 15m Medium Cycling finisher",
-            50
+            "Upper Pull + 20m Zone-2 Medium Cycling finisher (visceral fat melts fastest in Zone 2!)",
+            55
         ),
         WorkoutTemplateEntity(
             "gym_d6_sat",
-            "Sat Athletic · Upper Push, Split Squat & Cardio",
+            "Sat Visceral Burn · Upper Push + 25m Zone-2 Cardio",
             6,
             "gym",
-            "incline_db_press,push_up,ohp_db,bulgarian_split_squat,standing_calf_raise",
-            "High-output weekend session! Finish with 15–20m Cycling or outdoor Run/Walk",
-            50
+            "incline_db_press,ohp_db,push_up,dead_bug_plank",
+            "Short crisp Push lifts + 25–30m Medium Cycling or Incline Treadmill Walk (HR 125–145 bpm)",
+            55
         ),
         // Home Room Pull-Up Bar Split (Backup whenever skipping gym)
         WorkoutTemplateEntity(

@@ -246,12 +246,12 @@ private fun WorkoutToolScreen(vm: ApexViewModel) {
             item {
                 val labels = modeTemplates.mapIndexed { idx, t ->
                     when (t.dayOfWeek) {
-                        1 -> "Mon · Pull"
-                        2 -> "Tue · Shld+Cardio"
-                        3 -> "Wed · Chest+Push"
-                        4 -> "Thu · Legs"
-                        5 -> "Fri · Pull+Arms"
-                        6 -> "Sat · Push+Cond"
+                        1 -> "Mon · Pull+Z2"
+                        2 -> "Tue · Legs A"
+                        3 -> "Wed · Chest+Z2"
+                        4 -> "Thu · Legs B"
+                        5 -> "Fri · Pull+Z2"
+                        6 -> "Sat · Push+Z2"
                         else -> "Day ${idx + 1}"
                     }
                 }
@@ -528,19 +528,19 @@ private fun RunningToolScreen(vm: ApexViewModel) {
             RpgHudFrame(accentColor = ApexColors.Amber) {
                 SystemTagPill("CULT ELITE 6-DAY ANTI-RUSH SCHEDULE", ApexColors.Amber)
                 Text(
-                    "Legs Stay on Thursday · Zero Monday Chest Rush",
+                    "InBody Focus: 2×/Week Legs (Fix Under-Legs) + Zone-2 Visceral Fat Burn",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 14.sp,
                     color = ApexColors.TextPrimary
                 )
                 Text(
-                    "• Mon: Back, Pull-Up Bar & Core (beats Monday chest rush!).\n" +
-                        "• Tue: Shoulders, Core + 15–20m Medium Cycling (or Run/Walk).\n" +
-                        "• Wed: Open-Bench Chest, Shoulders & Push.\n" +
-                        "• Thu: Dedicated Leg Day (Squat, Hinge, Calves & Shins).\n" +
-                        "• Fri: Upper Pull, Back & Arms (+ optional Cycling).\n" +
-                        "• Sat: Upper Push, Split Squat & Cardio.\n" +
-                        "• Sun: Full Rest & 8k easy steps.",
+                    "• Mon: Anti-Rush Back, Pull-Ups + 15–20m Zone-2 Cycling/Incline Walk.\n" +
+                        "• Tue: Legs A (Quads, Glutes & Calves — fixes 6.5kg Under-Legs!).\n" +
+                        "• Wed: Open-Bench Chest, Shoulders + 15–20m Zone-2 Cardio.\n" +
+                        "• Thu: Legs B (Hamstrings, Glutes, Calves & Shins — 48h post-Tue).\n" +
+                        "• Fri: Upper Pull, Back & Arms + 20m Zone-2 Cycling.\n" +
+                        "• Sat: Upper Push + 25–30m Zone-2 Cycling/Incline Walk.\n" +
+                        "• Sun: Full Rest & 10,000 easy steps.",
                     fontSize = 12.sp,
                     color = ApexColors.TextSecondary,
                     lineHeight = 18.sp

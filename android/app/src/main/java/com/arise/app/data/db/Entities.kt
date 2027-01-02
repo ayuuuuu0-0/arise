@@ -7,23 +7,23 @@ import androidx.room.PrimaryKey
 data class UserProfileEntity(
     @PrimaryKey val id: Int = 1,
     val displayName: String = "Challenger",
-    val age: Int = 25,
-    val heightCm: Int = 164, // ~5'4.5"
-    val currentWeightKg: Float = 76.7f,
-    val targetWeightKg: Float = 70.0f,
-    val primaryGoal: String = "Lean Athletic & Defined",
+    val age: Int = 22,
+    val heightCm: Int = 157, // Confirmed by InBody 260S (2027-01-02)
+    val currentWeightKg: Float = 78.4f, // InBody 260S baseline (2027-01-02)
+    val targetWeightKg: Float = 58.0f, // Lean athletic target for 157cm (+muscle; InBody raw target 54.3kg)
+    val primaryGoal: String = "Drop Visceral Fat (17→<8) & Build Leg Muscle",
     val gymConfirmed: Boolean = true, // Cult Elite active!
     val gymName: String = "Cult Elite (Active)",
-    val trainingDaysPerWeek: Int = 6, // 6-day Anti-Rush Shred Split (Mon–Sat, Legs on Thu, Sun Rest)
+    val trainingDaysPerWeek: Int = 6, // 6-day Anti-Rush 2x-Legs + Visceral-Fat Shred Split
     val preferredWorkoutTime: String = "07:00",
     val officeDaysCsv: String = "1,3,5", // Mon, Wed, Fri (ISO 1=Mon..7=Sun)
     val officeLunchTime: String = "13:30",
     val vegDaysCsv: String = "2,6", // Tuesday, Saturday strictly vegetarian
     val hasWheyProtein: Boolean = false,
-    val gradualProteinTargetG: Int = 110, // Complete lean athletic protein target (gradual gut-friendly ramp)
-    val dailyCalorieTarget: Int = 1800, // Consistent calorie deficit (~76.7kg, 164cm)
+    val gradualProteinTargetG: Int = 115, // Protects & builds leg muscle while cutting fat (~2.5g/kg FFM)
+    val dailyCalorieTarget: Int = 1500, // Calibrated to InBody BMR 1332 kcal (real ~500 kcal deficit!)
     val dailyWaterLiters: Float = 4.0f,
-    val dailyStepTarget: Int = 8000,
+    val dailyStepTarget: Int = 10000, // High-NEAT visceral fat burner
     val sleepTargetTime: String = "23:00",
     val wakeTargetTime: String = "06:30",
     val monthlyFoodBudgetInr: Int = 4000,

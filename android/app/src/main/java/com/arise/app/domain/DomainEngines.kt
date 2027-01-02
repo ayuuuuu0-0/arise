@@ -449,51 +449,51 @@ object NutritionEngine {
             )
         )
 
-        // Slot 2: Smart Calorie-Deficit Breakfast — KEEP ONLY useful PG breakfasts, TRIM oil/carbs, SKIP fried/oil-bombs!
+        // Slot 2: InBody-Calibrated 1500 kcal Deficit Breakfast — Lean Protein First, Trim PG Carbs/Oil!
         val bfSlot = when (pgDay.dayOfWeek) {
-            // Mon: Idli (low fat, fermented) -> TRIM to 2 plain idlis + sambar (skip coconut chutney) + eggs
+            // Mon: Idli -> 1–2 plain idlis + sambar (no chutney) + 2 whole eggs + 3 egg whites
             1 -> DietPlanSlot(
                 slotId = "slot_breakfast",
                 timeLabel = "09:00 AM",
                 mealSlot = "breakfast",
                 title = "PG Idli (Trimmed) + Eggs",
                 exactItems = if (profile.hasWheyProtein) "2 Plain Idlis + Sambar (no chutney) + 1 scoop Whey"
-                else "2 Plain Idlis + Sambar (skip coconut chutney) + 3 Whole Boiled Eggs + 2 Egg Whites",
-                portionTip = "Keep 2 idlis for workout carbs & skip calorie-dense chutney. Hits ~32g protein!",
-                kcal = if (profile.hasWheyProtein) 310 else 440,
-                proteinG = if (profile.hasWheyProtein) 30 else 32,
-                carbsG = 42, fatG = 15, approxExtraCostInr = if (profile.hasWheyProtein) 70 else 36,
+                else "1–2 Plain Idlis + Sambar (skip coconut chutney) + 2 Whole Boiled Eggs + 3 Egg Whites",
+                portionTip = "Lean ~340 kcal & 30g protein — cuts extra yolks/chutney to target visceral fat.",
+                kcal = if (profile.hasWheyProtein) 290 else 345,
+                proteinG = if (profile.hasWheyProtein) 30 else 30,
+                carbsG = 32, fatG = 10, approxExtraCostInr = if (profile.hasWheyProtein) 70 else 36,
                 isChecked = "slot_breakfast" in checked,
                 pgActionBadge = "TRIM PG"
             )
-            // Tue (VEG): Aloo Puri -> SKIP PG BREAKFAST! Fried puri + potato blows deficit with ~9g protein
+            // Tue (VEG): Aloo Puri -> SKIP PG BREAKFAST! Fried puri + potato blows 1500 kcal budget
             2 -> DietPlanSlot(
                 slotId = "slot_breakfast",
                 timeLabel = "09:00 AM",
                 mealSlot = "breakfast",
                 title = "Skip PG Aloo Puri → Lean Veg Bowl",
                 exactItems = "SKIP Aloo Puri · Eat 200g Plain Curd + 100g Sautéed Tofu/Low-Fat Paneer + Cucumber",
-                portionTip = "Aloo Puri is deep-fried (~520 kcal, only 9g P). Skipping it saves ~240 kcal & doubles protein!",
-                kcal = 295, proteinG = 28, carbsG = 16, fatG = 13, approxExtraCostInr = 55,
+                portionTip = "Aloo Puri is ~520 kcal fried carbs & only 9g P. Skipping it saves ~240 kcal & triples protein!",
+                kcal = 285, proteinG = 28, carbsG = 14, fatG = 12, approxExtraCostInr = 55,
                 isChecked = "slot_breakfast" in checked,
                 pgActionBadge = "SKIP PG · SWAP"
             )
-            // Wed: Dosa -> TRIM to 1 plain dosa (no potato masala/chutney) + eggs
+            // Wed: Dosa -> 1 plain dosa (no masala/chutney) + 2 whole eggs + 3 egg whites
             3 -> DietPlanSlot(
                 slotId = "slot_breakfast",
                 timeLabel = "09:00 AM",
                 mealSlot = "breakfast",
                 title = "1 Plain PG Dosa + Eggs",
                 exactItems = if (profile.hasWheyProtein) "1 Plain Dosa (no potato masala) + Sambar + 1 scoop Whey"
-                else "1 Plain Dosa (leave out masala/chutney) + Sambar + 3 Whole Boiled Eggs + 2 Egg Whites",
-                portionTip = "Leave out oily potato stuffing & 2nd dosa — saves ~220 kcal while staying full.",
-                kcal = if (profile.hasWheyProtein) 320 else 445,
-                proteinG = if (profile.hasWheyProtein) 30 else 31,
-                carbsG = 38, fatG = 17, approxExtraCostInr = if (profile.hasWheyProtein) 70 else 36,
+                else "1 Plain Dosa (skip masala/chutney) + Sambar + 2 Whole Boiled Eggs + 3 Egg Whites",
+                portionTip = "Leaving out oily potato stuffing & 2nd dosa saves ~250 kcal for belly-fat loss.",
+                kcal = if (profile.hasWheyProtein) 300 else 355,
+                proteinG = if (profile.hasWheyProtein) 30 else 29,
+                carbsG = 30, fatG = 12, approxExtraCostInr = if (profile.hasWheyProtein) 70 else 36,
                 isChecked = "slot_breakfast" in checked,
                 pgActionBadge = "TRIM PG"
             )
-            // Thu: Paratha -> TRIM to 1 dry paratha (leave 2nd & butter) + eggs
+            // Thu: Paratha -> 1 dry paratha (max, no butter) + 2 whole eggs + 3 egg whites
             4 -> DietPlanSlot(
                 slotId = "slot_breakfast",
                 timeLabel = "09:00 AM",
@@ -501,56 +501,56 @@ object NutritionEngine {
                 title = "1 PG Paratha (Max) + Eggs",
                 exactItems = if (profile.hasWheyProtein) "1 Paratha (no butter) + Curd + 1 scoop Whey"
                 else "1 Paratha (skip 2nd & butter) + 2 Whole Boiled Eggs + 3 Egg Whites",
-                portionTip = "PG parathas are oil-heavy (~240 kcal each). Cap at 1 + eggs to protect your deficit.",
-                kcal = if (profile.hasWheyProtein) 360 else 425,
-                proteinG = if (profile.hasWheyProtein) 31 else 30,
-                carbsG = 34, fatG = 18, approxExtraCostInr = if (profile.hasWheyProtein) 70 else 36,
+                portionTip = "Cap at 1 paratha to protect your 1,500 kcal target while fueling Thu Leg Day.",
+                kcal = if (profile.hasWheyProtein) 340 else 385,
+                proteinG = if (profile.hasWheyProtein) 30 else 29,
+                carbsG = 32, fatG = 15, approxExtraCostInr = if (profile.hasWheyProtein) 70 else 36,
                 isChecked = "slot_breakfast" in checked,
                 pgActionBadge = "TRIM PG"
             )
-            // Fri: Besan Cheela -> BEST PG BREAKFAST! USE IT + eggs!
+            // Fri: Besan Cheela -> 1–2 Besan Cheelas + 1 whole egg + 4 egg whites
             5 -> DietPlanSlot(
                 slotId = "slot_breakfast",
                 timeLabel = "09:00 AM",
                 mealSlot = "breakfast",
-                title = "PG Besan Cheela + Eggs",
+                title = "PG Besan Cheela + Egg Whites",
                 exactItems = if (profile.hasWheyProtein) "2 Besan Cheelas + 1 scoop Whey"
-                else "2 Besan Cheelas + 2 Whole Boiled Eggs + 2 Egg Whites",
-                portionTip = "Best PG breakfast of the week — chickpea flour adds 16g protein + fiber naturally!",
-                kcal = if (profile.hasWheyProtein) 460 else 510,
-                proteinG = if (profile.hasWheyProtein) 40 else 35,
-                carbsG = 46, fatG = 19, approxExtraCostInr = if (profile.hasWheyProtein) 70 else 30,
+                else "2 Besan Cheelas (dab excess oil) + 1 Whole Boiled Egg + 4 Egg Whites",
+                portionTip = "High-fiber chickpea flour + ultra-lean egg whites = ~36g protein for ~390 kcal!",
+                kcal = if (profile.hasWheyProtein) 410 else 390,
+                proteinG = if (profile.hasWheyProtein) 38 else 36,
+                carbsG = 40, fatG = 10, approxExtraCostInr = if (profile.hasWheyProtein) 70 else 35,
                 isChecked = "slot_breakfast" in checked,
                 pgActionBadge = "USE PG"
             )
-            // Sat (VEG): Aloo Sabji + Roti -> SKIP oily Aloo Sabji, keep 1–2 dry rotis + lean veg protein
+            // Sat (VEG): Aloo Sabji + Roti -> SKIP oily Aloo Sabji, keep 1 dry roti + tofu/curd
             6 -> DietPlanSlot(
                 slotId = "slot_breakfast",
                 timeLabel = "09:00 AM",
                 mealSlot = "breakfast",
                 title = "1 PG Roti (Skip Aloo) + Tofu/Curd",
-                exactItems = "1–2 Dry PG Rotis (SKIP oily Aloo Sabji) + 120g Sautéed Tofu/Paneer + 200g Curd",
-                portionTip = "Keep the dry roti, leave out the oily potato sabzi — clean veg macros.",
-                kcal = 435, proteinG = 31, carbsG = 42, fatG = 15, approxExtraCostInr = 55,
+                exactItems = "1 Dry PG Roti (SKIP oily Aloo Sabji) + 120g Sautéed Tofu/Low-Fat Paneer + 200g Curd",
+                portionTip = "1 dry roti + high-protein tofu/curd keeps Saturday firmly inside 1,500 kcal.",
+                kcal = 345, proteinG = 29, carbsG = 28, fatG = 12, approxExtraCostInr = 55,
                 isChecked = "slot_breakfast" in checked,
                 pgActionBadge = "TRIM PG"
             )
-            // Sun: Pulihora Rice -> SKIP PG BREAKFAST! Oil + tamarind rice has ~8g protein
+            // Sun: Pulihora Rice -> SKIP PG BREAKFAST! High-protein egg breakfast
             else -> DietPlanSlot(
                 slotId = "slot_breakfast",
                 timeLabel = "09:00 AM",
                 mealSlot = "breakfast",
-                title = "Skip PG Pulihora → High-Protein Eggs",
-                exactItems = "SKIP Pulihora Rice · Eat 3 Whole Boiled Eggs + 3 Egg Whites + Cucumber/1 Fruit",
-                portionTip = "Pulihora is ~430 kcal of oil & white rice with only 8g P. Skip it to save calories for Sunday Chicken Dinner!",
-                kcal = 330, proteinG = 30, carbsG = 18, fatG = 15, approxExtraCostInr = 42,
+                title = "Skip PG Pulihora → Lean Eggs",
+                exactItems = "SKIP Pulihora Rice · Eat 2 Whole Boiled Eggs + 4 Egg Whites + Cucumber",
+                portionTip = "Pulihora is ~430 kcal of oil & white rice with 8g P. Skipping it saves calories for Sunday Chicken!",
+                kcal = 240, proteinG = 28, carbsG = 6, fatG = 10, approxExtraCostInr = 42,
                 isChecked = "slot_breakfast" in checked,
                 pgActionBadge = "SKIP PG · SWAP"
             )
         }
         list.add(bfSlot)
 
-        // Slot 3: Office Lunch vs WFH Lunch (Calorie-Deficit Lean Protein Anchor)
+        // Slot 3: Office Lunch vs WFH Lunch (Calorie-Deficit Lean Protein Anchor — ~360–420 kcal, 45–52g P!)
         val lunchSlot = if (isOffice) {
             if (!isVeg) {
                 DietPlanSlot(
@@ -558,9 +558,9 @@ object NutritionEngine {
                     timeLabel = profile.officeLunchTime,
                     mealSlot = "lunch",
                     title = "Office Salad + Curd + Lean Chicken",
-                    exactItems = "Office Salad + 200g Curd + 150g Boiled/Grilled Chicken Breast (or 4 Egg Whites + 2 Whole Eggs)",
-                    portionTip = "Eat salad + curd first for gut comfort; ~52g protein for ~455 kcal!",
-                    kcal = 455, proteinG = 52, carbsG = 20, fatG = 14, approxExtraCostInr = 75,
+                    exactItems = "Office Salad + 150g Curd + 150g Boiled/Grilled Chicken Breast (or 5 Egg Whites + 1 Whole Egg)",
+                    portionTip = "Eat salad + curd first for gut comfort; ~50g protein for ~410 kcal!",
+                    kcal = 410, proteinG = 50, carbsG = 16, fatG = 12, approxExtraCostInr = 75,
                     isChecked = "slot_lunch" in checked,
                     pgActionBadge = "OFFICE"
                 )
@@ -570,9 +570,9 @@ object NutritionEngine {
                     timeLabel = profile.officeLunchTime,
                     mealSlot = "lunch",
                     title = "Office Salad + Curd + Soya Chunks",
-                    exactItems = "Office Salad + 250g Curd + 40g Dry Boiled Soya Chunks (well-squeezed & lightly spiced)",
-                    portionTip = "Keep soya ≤40g dry/day for easy digestion; ultra-lean veg deficit lunch.",
-                    kcal = 360, proteinG = 32, carbsG = 34, fatG = 9, approxExtraCostInr = 15,
+                    exactItems = "Office Salad + 200g Curd + 40g Dry Boiled Soya Chunks (well-squeezed & spiced)",
+                    portionTip = "Keep soya ≤40g dry/day for gut comfort; ultra-lean veg deficit lunch.",
+                    kcal = 335, proteinG = 31, carbsG = 30, fatG = 8, approxExtraCostInr = 15,
                     isChecked = "slot_lunch" in checked,
                     pgActionBadge = "OFFICE"
                 )
@@ -584,9 +584,9 @@ object NutritionEngine {
                     timeLabel = "01:30 PM",
                     mealSlot = "lunch",
                     title = "WFH Lean Protein Lunch",
-                    exactItems = "150g Boiled/Pan-Seared Chicken Breast (or 2 Whole + 4 Egg Whites Bhurji) + Cucumber Salad + 200g Curd",
-                    portionTip = "High protein, low oil — drives steady fat loss without hunger.",
-                    kcal = 430, proteinG = 50, carbsG = 14, fatG = 14, approxExtraCostInr = 75,
+                    exactItems = "150g Boiled/Pan-Seared Chicken Breast (or 1 Whole + 5 Egg Whites Bhurji) + Cucumber Salad + 150g Curd",
+                    portionTip = "High protein, minimal oil — maximizes fat loss while preserving muscle.",
+                    kcal = 385, proteinG = 48, carbsG = 10, fatG = 12, approxExtraCostInr = 75,
                     isChecked = "slot_lunch" in checked,
                     pgActionBadge = "LEAN PLAN"
                 )
@@ -596,9 +596,9 @@ object NutritionEngine {
                     timeLabel = "01:30 PM",
                     mealSlot = "lunch",
                     title = "WFH Veg Protein Lunch",
-                    exactItems = "40g Dry Boiled Soya Chunks + 100g Tofu/Low-Fat Paneer + 200g Curd + Cucumber Salad",
-                    portionTip = "Well-soaked soya + probiotic curd keeps gut light on Tue/Sat.",
-                    kcal = 435, proteinG = 45, carbsG = 22, fatG = 14, approxExtraCostInr = 55,
+                    exactItems = "40g Dry Boiled Soya Chunks + 100g Tofu/Low-Fat Paneer + 150g Curd + Cucumber Salad",
+                    portionTip = "Well-soaked soya + probiotic curd keeps gut light & hits 43g veg protein.",
+                    kcal = 395, proteinG = 43, carbsG = 18, fatG = 12, approxExtraCostInr = 55,
                     isChecked = "slot_lunch" in checked,
                     pgActionBadge = "LEAN PLAN"
                 )
@@ -606,32 +606,32 @@ object NutritionEngine {
         }
         list.add(lunchSlot)
 
-        // Slot 4: Evening Snack (Kills late-evening hunger without breaking deficit)
+        // Slot 4: Evening Pre-Gym / Anti-Craving Fuel (~145–160 kcal, ~17–19g P)
         list.add(
             DietPlanSlot(
                 slotId = "slot_evening",
                 timeLabel = "05:30 PM",
                 mealSlot = "snack",
                 title = "Evening Anti-Craving Fuel",
-                exactItems = if (!isVeg) "30g Roasted Chana + 3 Boiled Egg Whites (or Black Coffee + 1 Banana pre-gym)"
-                else "35g Roasted Chana + 1 Bowl Lightly Steamed Sprouted Moong",
-                portionTip = "Lean ~160–190 kcal snack prevents unstructured evening/late-night eating.",
-                kcal = 175, proteinG = 17, carbsG = 22, fatG = 2, approxExtraCostInr = 20,
+                exactItems = if (!isVeg) "20g Roasted Chana + 4 Boiled Egg Whites (optional Black Coffee pre-gym)"
+                else "25g Roasted Chana + 1 Bowl Steamed Sprouted Moong",
+                portionTip = "Ultra-lean ~150 kcal snack prevents evening cravings without blowing your 1,500 kcal cap.",
+                kcal = 150, proteinG = 18, carbsG = 16, fatG = 2, approxExtraCostInr = 25,
                 isChecked = "slot_evening" in checked,
                 pgActionBadge = "LEAN PLAN"
             )
         )
 
-        // Slot 5: Smart Calorie-Deficit PG Dinner — KEEP Dal/Tori/Rajma/Moong/Chole/Chicken, SKIP oily potatoes & Saturday Yellow Rice!
+        // Slot 5: Smart 1500 kcal PG Dinner — Cap at 1 Roti (skip rice) & skim oil to keep visceral fat dropping!
         val dinnerSlot = when (pgDay.dayOfWeek) {
             1 -> DietPlanSlot(
                 slotId = "slot_dinner",
                 timeLabel = "08:30 PM",
                 mealSlot = "dinner",
-                title = "PG Dal (Skip Aloo) + 2 Rotis",
-                exactItems = "2 Bowls PG Dal (leave out oily Aloo pieces) + 2 Dry Rotis + 150g Curd",
-                portionTip = "Dal + curd is great; skipping oily aloo saves ~140 kcal and keeps you in deficit.",
-                kcal = 445, proteinG = 20, carbsG = 62, fatG = 11, approxExtraCostInr = 15,
+                title = "PG Dal (Skip Aloo) + 1 Roti + Curd",
+                exactItems = "2 Bowls PG Dal (leave out oily Aloo) + 1 Dry Roti (skip 2nd/rice) + 150g Curd",
+                portionTip = "Capping dinner at 1 roti saves ~120 kcal and keeps Monday right around ~1,300–1,450 kcal.",
+                kcal = 360, proteinG = 18, carbsG = 46, fatG = 9, approxExtraCostInr = 15,
                 isChecked = "slot_dinner" in checked,
                 pgActionBadge = "TRIM PG"
             )
@@ -639,10 +639,10 @@ object NutritionEngine {
                 slotId = "slot_dinner",
                 timeLabel = "08:30 PM",
                 mealSlot = "dinner",
-                title = "PG Dal & Tori + Extra Veg Protein",
+                title = "PG Dal & Tori + Soya/Tofu (No Rice)",
                 exactItems = "1.5 Bowls PG Dal + Generous Tori Sabji + 1 Roti + 40g Boiled Soya Chunks (or 100g Tofu)",
-                portionTip = "Tori (ridge gourd) is awesome low-cal volume! Pair with soya/tofu to finish Tue veg protein.",
-                kcal = 470, proteinG = 35, carbsG = 52, fatG = 11, approxExtraCostInr = 15,
+                portionTip = "Tori is super low-cal volume; paired with soya/tofu you finish Tue at ~1,280–1,420 kcal & 110g+ P!",
+                kcal = 435, proteinG = 34, carbsG = 46, fatG = 10, approxExtraCostInr = 15,
                 isChecked = "slot_dinner" in checked,
                 pgActionBadge = "USE PG"
             )
@@ -650,10 +650,10 @@ object NutritionEngine {
                 slotId = "slot_dinner",
                 timeLabel = "08:30 PM",
                 mealSlot = "dinner",
-                title = "PG Rajma (Portion-Controlled)",
-                exactItems = "1.5 Bowls PG Rajma (drain top oil) + 1 Roti OR 1 Small Bowl Rice (not both!)",
-                portionTip = "Great fiber + legume protein — just never combine rice AND roti at dinner.",
-                kcal = 430, proteinG = 18, carbsG = 64, fatG = 9, approxExtraCostInr = 0,
+                title = "PG Rajma (Drain Oil) + 1 Roti",
+                exactItems = "1.5 Bowls PG Rajma (drain top oil) + 1 Dry Roti (skip rice) + Cucumber Salad",
+                portionTip = "High fiber + legume protein — skipping rice keeps Wed right in your visceral-fat deficit.",
+                kcal = 380, proteinG = 17, carbsG = 54, fatG = 8, approxExtraCostInr = 0,
                 isChecked = "slot_dinner" in checked,
                 pgActionBadge = "USE PG"
             )
@@ -661,10 +661,10 @@ object NutritionEngine {
                 slotId = "slot_dinner",
                 timeLabel = "08:30 PM",
                 mealSlot = "dinner",
-                title = "PG Whole Moong Dal + 2 Rotis",
-                exactItems = "2 Bowls PG Whole Moong Dal + 2 Dry Rotis (skip rice)",
-                portionTip = "Gold-tier PG dinner: high protein (~20g), slow carbs, easy digestion.",
-                kcal = 440, proteinG = 21, carbsG = 66, fatG = 8, approxExtraCostInr = 0,
+                title = "PG Whole Moong Dal + 1 Roti",
+                exactItems = "2 Bowls PG Whole Moong Dal + 1 Dry Roti (skip rice) + 100g Curd",
+                portionTip = "Gold-tier PG dinner: high protein, gut-friendly, ~390 kcal total.",
+                kcal = 390, proteinG = 21, carbsG = 52, fatG = 8, approxExtraCostInr = 10,
                 isChecked = "slot_dinner" in checked,
                 pgActionBadge = "USE PG"
             )
@@ -672,10 +672,10 @@ object NutritionEngine {
                 slotId = "slot_dinner",
                 timeLabel = "08:30 PM",
                 mealSlot = "dinner",
-                title = "PG Chole (Drain Oil) + 1–2 Rotis",
-                exactItems = "1.5 Bowls PG Chole (drain top oil) + 1–2 Dry Rotis + Salad",
-                portionTip = "Solid plant protein & fiber — skimming gravy oil saves ~100 hidden calories.",
-                kcal = 450, proteinG = 18, carbsG = 64, fatG = 11, approxExtraCostInr = 0,
+                title = "PG Chole (Drain Oil) + 1 Roti",
+                exactItems = "1.5 Bowls PG Chole (drain top oil) + 1 Dry Roti + Cucumber Salad",
+                portionTip = "Solid plant protein & fiber — skimming gravy oil + capping at 1 roti saves ~200 kcal.",
+                kcal = 385, proteinG = 16, carbsG = 52, fatG = 9, approxExtraCostInr = 0,
                 isChecked = "slot_dinner" in checked,
                 pgActionBadge = "USE PG"
             )
@@ -684,9 +684,9 @@ object NutritionEngine {
                 timeLabel = "08:30 PM",
                 mealSlot = "dinner",
                 title = "Skip PG Yellow Rice → Lean Veg Dinner",
-                exactItems = "SKIP Yellow Rice · Eat 40g Boiled Soya Chunks + 100g Tofu/Paneer + 200g Curd + Cucumber Salad",
-                portionTip = "Yellow rice is ~470 kcal pure carbs with only 11g protein. Swapping keeps Sat in deficit & hits 115g+ P!",
-                kcal = 410, proteinG = 44, carbsG = 24, fatG = 13, approxExtraCostInr = 55,
+                exactItems = "SKIP Yellow Rice · Eat 40g Boiled Soya Chunks + 100g Tofu/Low-Fat Paneer + 150g Curd + Salad",
+                portionTip = "Yellow rice is ~470 kcal pure carbs. Swapping hits ~110g+ veg protein inside 1,500 kcal!",
+                kcal = 380, proteinG = 42, carbsG = 20, fatG = 11, approxExtraCostInr = 55,
                 isChecked = "slot_dinner" in checked,
                 pgActionBadge = "SKIP PG · SWAP"
             )
@@ -694,10 +694,10 @@ object NutritionEngine {
                 slotId = "slot_dinner",
                 timeLabel = "08:30 PM",
                 mealSlot = "dinner",
-                title = "PG Chicken Curry (Meat First) + 2 Rotis",
-                exactItems = "PG Chicken Curry (scoop lean chicken pieces, leave oily gravy) + 2 Rotis (skip rice)",
-                portionTip = "Best PG dinner! Prioritizing chicken pieces over gravy keeps it ~480 kcal & ~34g P.",
-                kcal = 480, proteinG = 34, carbsG = 46, fatG = 15, approxExtraCostInr = 0,
+                title = "PG Chicken Curry (Meat First) + 1 Roti",
+                exactItems = "PG Chicken Curry (scoop lean chicken pieces, leave oily gravy) + 1–2 Dry Rotis (skip rice)",
+                portionTip = "Best PG dinner! Prioritizing chicken pieces over gravy keeps Sunday ~1,300–1,400 kcal & 120g+ P.",
+                kcal = 430, proteinG = 34, carbsG = 36, fatG = 14, approxExtraCostInr = 0,
                 isChecked = "slot_dinner" in checked,
                 pgActionBadge = "USE PG"
             )
